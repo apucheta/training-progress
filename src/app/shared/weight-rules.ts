@@ -1,0 +1,8 @@
+import { max, min, required, SchemaPath } from '@angular/forms/signals';
+import { WEIGHT_LIMITS_KG } from '../domain/models';
+
+export const validWeight = (path: SchemaPath<number | null>): void => {
+  required(path, { message: 'Falta el peso' });
+  min(path, WEIGHT_LIMITS_KG.min, { message: `No puede ser menor que ${WEIGHT_LIMITS_KG.min} kg` });
+  max(path, WEIGHT_LIMITS_KG.max, { message: `No puede ser mayor que ${WEIGHT_LIMITS_KG.max} kg` });
+};

@@ -1,0 +1,36 @@
+export interface AuthUser {
+  id: string;
+  email: string;
+}
+
+export interface WeightEntry {
+  id: string;
+  measuredOn: string;
+  weightKg: number;
+}
+
+export interface CheckIn {
+  id: string;
+  takenOn: string;
+  note: string;
+  photoPath: string;
+  photoUrl: string;
+}
+
+export type Feeling = 1 | 2 | 3 | 4 | 5;
+
+export interface TrainingSession {
+  id: string;
+  trainedOn: string;
+  durationMinutes: number;
+  feeling: Feeling;
+  note: string;
+}
+
+export type NewWeightEntry = Omit<WeightEntry, 'id'>;
+export type NewTrainingSession = Omit<TrainingSession, 'id'>;
+export type NewCheckIn = Pick<CheckIn, 'takenOn' | 'note'> & { photo: Blob };
+
+export const WEIGHT_LIMITS_KG = { min: 20, max: 400 };
+export const DURATION_LIMITS_MINUTES = { min: 1, max: 600 };
+export const NOTE_MAX_LENGTH = 500;

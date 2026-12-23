@@ -1,0 +1,160 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f6f5f4, #131315);
+  --surface: light-dark(#ffffff, #1c1c1f);
+  --text: light-dark(#1c1b1a, #f0efee);
+  --text-muted: light-dark(#66625f, #a5a19e);
+  --line: light-dark(#e3e0dd, #35343a);
+  --accent: light-dark(#c8372d, #e5605a);
+  --on-accent: light-dark(#ffffff, #1c1c1f);
+  --danger: light-dark(#a3211a, #ff9d96);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+}
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 16px;
+}
+h2 {
+  font-size: 1.1rem;
+  margin: 24px 0 8px;
+}
+.muted {
+  color: var(--text-muted);
+}
+.error {
+  color: var(--danger);
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  margin-block: 0 16px;
+}
+
+form.card:not(.inline) {
+  display: grid;
+  gap: 12px;
+}
+.inline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.inline > button {
+  margin-top: 24px;
+}
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+input,
+select,
+textarea,
+button,
+.file {
+  font: inherit;
+  min-height: 44px;
+  border-radius: 10px;
+}
+input:not([type='range']),
+select,
+textarea {
+  width: 100%;
+  padding: 8px 12px;
+  color: var(--text);
+  background: var(--page);
+  border: 1px solid var(--line);
+}
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+button,
+.file {
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+button.secondary,
+.file {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+button.quiet {
+  background: none;
+  color: var(--text-muted);
+  padding-inline: 4px;
+  font-weight: 400;
+  text-decoration: underline;
+}
+.file {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  font-size: 1rem;
+}
+.file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+:focus-visible,
+.file:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+}
+td:last-child {
+  text-align: right;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

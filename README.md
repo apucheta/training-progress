@@ -1,0 +1,51 @@
+# Boxing progress
+
+Personal PWA to track boxing progress: monthly photos, weight chart, before/after comparison and training log.
+Angular 22 on the front, Supabase (Auth, Postgres, Storage) behind it.
+
+## Try it without an account
+
+```bash
+npm install
+npm run start:demo
+```
+
+Demo data lives in memory and is lost on reload.
+
+## Connect Supabase
+
+1. Create a project at <https://supabase.com>.
+2. Open the SQL editor and run `supabase/migrations/20261221000000_initial_schema.sql` once. It creates the tables, the private photo bucket and the access policies.
+3. In Authentication, add your user with email and password, then turn off new user sign-ups.
+4. Copy the project URL and the **publishable** key into `src/app/config/supabase.config.ts`. That key is meant to be public; the access policies protect the data. Never put the secret key in this project.
+5. Run `npm start`.
+
+## Deploy to Cloudflare Pages
+
+| Setting | Value |
+|---|---|
+| Build command | `npm run build` |
+| Output directory | `dist/boxing-progress/browser` |
+| Environment variable | `NODE_VERSION` = `24` |
+
+The live site is <https://boxing-progress.pages.dev>. It was published by direct upload, so the settings above only apply if a Git repository is connected later. To publish a new version, run `npm run build`, open the `boxing-progress` project in Cloudflare Pages, create a new deployment and upload the contents of `dist/boxing-progress/browser`.
+
+On Android, open the site in Chrome and choose **Add to home screen** or **Install app**. The camera and installation need HTTPS, which Pages provides.
+
+## Checks
+
+```bash
+npm test -- --watch=false
+npm run test:db
+npm run build
+```
+
+`test:db` runs the migration on an embedded Postgres and verifies that one user can never reach another user's data.
+
+## Structure
+
+- `src/app/domain`: models, rules and repository interfaces
+- `src/app/data`: Supabase and demo implementations
+- `src/app/features`: one folder per screen
+
+Data needs a connection. Without one, the installed app still opens, but it cannot load or save anything and may ask you to sign in after showing "Conectando…" for a while.
