@@ -10,8 +10,9 @@ import {
 } from '@angular/core';
 import { formatWeight } from '../../domain/format-weight';
 import { formatLocalDate } from '../../domain/local-date';
-import { WeightEntry } from '../../domain/models';
+import { WeightEntry, WeightRange } from '../../domain/models';
 import { buildWeightChart } from '../../domain/weight-chart';
+import { AchievedStage } from '../../domain/weight-goal';
 
 const HEIGHT = 240;
 const TOOLTIP_HALF_WIDTH = 56;
@@ -35,6 +36,15 @@ const TOOLTIP_HALF_WIDTH = 56;
         (keydown.arrowleft)="move(-1, $event)"
         (keydown.arrowright)="move(1, $event)"
       >
+        @if (chart.range; as range) {
+          <rect
+            class="range"
+            [attr.x]="chart.plot.left"
+            [attr.y]="range.top"
+            [attr.width]="chart.plot.right - chart.plot.left"
+            [attr.height]="range.bottom - range.top"
+          />
+        }
         @for (tick of chart.yTicks; track tick.label) {
           <line
             class="grid"
@@ -50,6 +60,15 @@ const TOOLTIP_HALF_WIDTH = 56;
         @for (tick of chart.xTicks; track tick.x) {
           <text [attr.x]="tick.x" [attr.y]="height - 6" text-anchor="middle">{{ tick.label }}</text>
         }
+        @if (chart.target; as target) {
+          <line
+            class="target"
+            [attr.x1]="chart.plot.left"
+            [attr.x2]="chart.plot.right"
+            [attr.y1]="target.y"
+            [attr.y2]="target.y"
+          />
+        }
         @if (active(); as point) {
           <line
             class="crosshair"
@@ -59,10 +78,19 @@ const TOOLTIP_HALF_WIDTH = 56;
             [attr.y2]="chart.plot.bottom"
           />
         }
-        <path [attr.d]="chart.path" />
+        <path class="achieved" [attr.d]="chart.achievedPath" />
+        <path [attr.d]="chart.pendingPath" />
+        @for (point of milestones(); track point.entry.id) {
+          <g class="milestone" [attr.transform]="'translate(' + point.x + ' ' + point.y + ')'">
+            <circle r="9" />
+            <path d="M-4 0.5 L-1 3.5 L4.5 -3" />
+          </g>
+        }
         @if (last(); as point) {
-          <circle [attr.cx]="point.x" [attr.cy]="point.y" r="4" />
-          <text class="value" [attr.x]="point.x + 9" [attr.y]="point.y + 4">
+          @if (!milestones().includes(point)) {
+            <circle [attr.cx]="point.x" [attr.cy]="point.y" r="4" />
+          }
+          <text class="value" [attr.x]="point.x + 13" [attr.y]="point.y + 4">
             {{ formatWeight(point.entry.weightKg) }}
           </text>
         }
@@ -70,6 +98,17 @@ const TOOLTIP_HALF_WIDTH = 56;
           <circle [attr.cx]="point.x" [attr.cy]="point.y" r="5" />
         }
       </svg>
+      <ul class="legend">
+        @if (stages().length > 0) {
+          <li><span class="key achieved"></span>{{ achievedLabel() }}</li>
+        }
+        @if (chart.target; as target) {
+          <li><span class="key target"></span>Objetivo: {{ formatWeight(target.weightKg) }} kg</li>
+        }
+        @if (chart.range) {
+          <li><span class="key range"></span>Rango saludable</li>
+        }
+      </ul>
       @if (active(); as point) {
         <div class="tooltip" role="status" [style.left.px]="tooltipLeft()">
           <strong>{{ formatWeight(point.entry.weightKg) }} kg</strong>
@@ -109,6 +148,52 @@ const TOOLTIP_HALF_WIDTH = 56;
       stroke-linejoin: round;
       stroke-linecap: round;
     }
+    path.achieved {
+      stroke: var(--achieved);
+    }
+    .range {
+      fill: var(--line);
+      opacity: 0.6;
+    }
+    line.target {
+      stroke: var(--text-muted);
+      stroke-width: 2;
+      stroke-dasharray: 6 5;
+    }
+    .milestone circle {
+      fill: var(--achieved);
+    }
+    .milestone path {
+      stroke: var(--surface);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      margin: 8px 0 12px;
+      padding: 0;
+      list-style: none;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+    .legend li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .key {
+      width: 18px;
+    }
+    .key.achieved {
+      border-top: 3px solid var(--achieved);
+    }
+    .key.target {
+      border-top: 2px dashed var(--text-muted);
+    }
+    .key.range {
+      height: 12px;
+      background: var(--line);
+    }
     circle {
       fill: var(--accent);
       stroke: var(--surface);
@@ -137,13 +222,32 @@ const TOOLTIP_HALF_WIDTH = 56;
 })
 export class WeightChartView {
   readonly entries = input.required<WeightEntry[]>();
+  readonly stages = input<AchievedStage[]>([]);
+  readonly targetKg = input<number | null>(null);
+  readonly range = input<WeightRange | null>(null);
 
   protected readonly height = HEIGHT;
   protected readonly width = signal(360);
   protected readonly activeIndex = signal<number | null>(null);
   protected readonly chart = computed(() =>
-    buildWeightChart(this.entries(), { width: this.width(), height: HEIGHT }),
+    buildWeightChart(
+      this.entries(),
+      { width: this.width(), height: HEIGHT },
+      {
+        achievedUntil: this.stages().at(-1)?.achievedOn,
+        targetKg: this.targetKg(),
+        range: this.range(),
+      },
+    ),
   );
+  protected readonly milestones = computed(() => {
+    const dates = new Set(this.stages().map(({ achievedOn }) => achievedOn));
+    return (this.chart()?.points ?? []).filter(({ entry }) => dates.has(entry.measuredOn));
+  });
+  protected readonly achievedLabel = computed(() => {
+    const targets = this.stages().map(({ targetKg }) => `${formatWeight(targetKg)} kg`);
+    return `${targets.length === 1 ? 'Objetivo logrado' : 'Objetivos logrados'}: ${targets.join(', ')}`;
+  });
   protected readonly last = computed(() => this.chart()?.points.at(-1));
   protected readonly active = computed(() => {
     const index = this.activeIndex();

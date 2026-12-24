@@ -3,7 +3,9 @@ import { provideRouter, Router } from '@angular/router';
 import {
   createMockAuthGateway,
   createMockCheckInRepository,
+  createMockProfileRepository,
   createMockTrainingSessionRepository,
+  createMockWeightGoalRepository,
   createMockWeightRepository,
 } from '../mocks/repositories.mock';
 import { App } from './app';
@@ -12,7 +14,9 @@ import { AuthUser } from './domain/models';
 import {
   AuthGateway,
   CheckInRepository,
+  ProfileRepository,
   TrainingSessionRepository,
+  WeightGoalRepository,
   WeightRepository,
 } from './domain/repositories';
 
@@ -24,6 +28,8 @@ describe('App', () => {
         provideRouter(routes),
         { provide: AuthGateway, useValue: auth },
         { provide: WeightRepository, useValue: createMockWeightRepository() },
+        { provide: WeightGoalRepository, useValue: createMockWeightGoalRepository() },
+        { provide: ProfileRepository, useValue: createMockProfileRepository() },
         { provide: CheckInRepository, useValue: createMockCheckInRepository() },
         { provide: TrainingSessionRepository, useValue: createMockTrainingSessionRepository() },
       ],

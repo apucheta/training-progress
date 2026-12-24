@@ -31,7 +31,7 @@ export const routes: Routes = [
       },
       {
         path: 'training',
-        title: 'Clases',
+        title: 'Entrenamientos',
         loadComponent: () =>
           import('./features/training/training-page').then((m) => m.TrainingPage),
       },

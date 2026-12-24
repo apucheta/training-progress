@@ -5,8 +5,11 @@ import {
   NewCheckIn,
   NewTrainingSession,
   NewWeightEntry,
+  NewWeightGoal,
+  Profile,
   TrainingSession,
   WeightEntry,
+  WeightGoal,
 } from './models';
 
 export abstract class AuthGateway {
@@ -20,6 +23,16 @@ export abstract class WeightRepository {
   abstract list(): Promise<WeightEntry[]>;
   abstract save(entry: NewWeightEntry): Promise<void>;
   abstract remove(id: string): Promise<void>;
+}
+
+export abstract class ProfileRepository {
+  abstract get(): Promise<Profile | null>;
+  abstract save(profile: Profile): Promise<void>;
+}
+
+export abstract class WeightGoalRepository {
+  abstract list(): Promise<WeightGoal[]>;
+  abstract add(goal: NewWeightGoal): Promise<void>;
 }
 
 export abstract class CheckInRepository {

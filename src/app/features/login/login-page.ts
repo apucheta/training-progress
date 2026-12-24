@@ -9,7 +9,7 @@ import { FieldError } from '../../shared/field-error';
   selector: 'app-login-page',
   imports: [FieldError, FormField, FormRoot],
   template: `
-    <h1>Progreso de boxeo</h1>
+    <h1>Mi progreso</h1>
     <form class="card" [formRoot]="credentials">
       <label
         >Email <input type="email" autocomplete="username" [formField]="credentials.email"

@@ -6,13 +6,18 @@ import {
   NewCheckIn,
   NewTrainingSession,
   NewWeightEntry,
+  NewWeightGoal,
+  Profile,
   TrainingSession,
   WeightEntry,
+  WeightGoal,
 } from '../../domain/models';
 import {
   AuthGateway,
   CheckInRepository,
+  ProfileRepository,
   TrainingSessionRepository,
+  WeightGoalRepository,
   WeightRepository,
 } from '../../domain/repositories';
 
@@ -66,6 +71,34 @@ export class DemoWeightRepository extends WeightRepository {
 }
 
 @Injectable()
+export class DemoWeightGoalRepository extends WeightGoalRepository {
+  private goals: WeightGoal[] = [
+    { id: 'demo-1', startedOn: daysAgo(63), startKg: 82.4, targetKg: 80 },
+  ];
+
+  async list(): Promise<WeightGoal[]> {
+    return this.goals;
+  }
+
+  async add(goal: NewWeightGoal): Promise<void> {
+    this.goals = [{ ...goal, id: crypto.randomUUID() }, ...this.goals];
+  }
+}
+
+@Injectable()
+export class DemoProfileRepository extends ProfileRepository {
+  private profile: Profile = { heightCm: 175, customRange: null };
+
+  async get(): Promise<Profile> {
+    return this.profile;
+  }
+
+  async save(profile: Profile): Promise<void> {
+    this.profile = profile;
+  }
+}
+
+@Injectable()
 export class DemoCheckInRepository extends CheckInRepository {
   private checkIns: CheckIn[] = [
     {
@@ -107,6 +140,7 @@ export class DemoTrainingSessionRepository extends TrainingSessionRepository {
     {
       id: 'demo-1',
       trainedOn: daysAgo(4),
+      activity: 'Boxeo',
       durationMinutes: 60,
       feeling: 4,
       note: 'Jab y desplazamientos',
@@ -114,9 +148,10 @@ export class DemoTrainingSessionRepository extends TrainingSessionRepository {
     {
       id: 'demo-2',
       trainedOn: daysAgo(6),
+      activity: 'Correr',
       durationMinutes: 45,
       feeling: 3,
-      note: 'Trabajo en bolsa',
+      note: 'Ritmo suave',
     },
   ];
 

@@ -1,25 +1,31 @@
 import { Component, inject, signal } from '@angular/core';
 import { formatWeight } from '../../domain/format-weight';
 import { formatLocalDate } from '../../domain/local-date';
+import { GoalTracker } from '../../domain/goal-tracker';
 import { CheckIn } from '../../domain/models';
 import { PHOTO_REFRESH_MS, ProgressTimeline } from '../../domain/progress-timeline';
 import { CheckInRepository } from '../../domain/repositories';
+import { GoalStatus } from '../../domain/weight-goal';
 import { errorMessage } from '../../shared/error-message';
+import { GoalMessage } from '../../shared/goal-message';
 import { listResource } from '../../shared/list-resource';
 import { CheckInForm } from './check-in-form';
 
 @Component({
   selector: 'app-check-ins-page',
-  imports: [CheckInForm],
+  imports: [CheckInForm, GoalMessage],
   template: `
     <div class="title">
       <h1>Fotos</h1>
       @if (!isAdding()) {
-        <button type="button" (click)="isAdding.set(true)">Nueva foto</button>
+        <button type="button" (click)="startAdding()">Nueva foto</button>
       }
     </div>
     @if (error() || loadError(); as message) {
       <p class="error" role="alert">{{ message }}</p>
+    }
+    @if (goalStatus(); as status) {
+      <app-goal-message class="card" [status]="status" />
     }
     @if (isAdding()) {
       <app-check-in-form
@@ -95,6 +101,9 @@ import { CheckInForm } from './check-in-form';
       padding: 12px 16px;
       justify-items: start;
     }
+    app-goal-message {
+      display: block;
+    }
     p {
       margin: 0;
       overflow-wrap: anywhere;
@@ -109,14 +118,22 @@ export class CheckInsPage {
   });
   protected readonly checkIns = this.timeline.items;
   protected readonly loadError = this.timeline.error;
+  private readonly goalTracker = inject(GoalTracker);
+  protected readonly goalStatus = signal<GoalStatus | null>(null);
   protected readonly isAdding = signal(false);
   protected readonly error = signal('');
   protected readonly formatDate = formatLocalDate;
   protected readonly formatWeight = formatWeight;
 
-  protected onSaved(): void {
+  protected startAdding(): void {
+    this.goalStatus.set(null);
+    this.isAdding.set(true);
+  }
+
+  protected async onSaved(): Promise<void> {
     this.isAdding.set(false);
     this.timeline.refresh();
+    this.goalStatus.set(await this.goalTracker.status().catch(() => null));
   }
 
   protected async remove(checkIn: CheckIn): Promise<void> {

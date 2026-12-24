@@ -1,6 +1,6 @@
-# Boxing progress
+# My progress
 
-Personal PWA to track boxing progress: monthly photos, weight chart, before/after comparison and training log.
+Personal PWA to track training progress for any physical activity: monthly photos, weight chart with a target weight and achieved stages, before/after comparison and training log.
 Angular 22 on the front, Supabase (Auth, Postgres, Storage) behind it.
 
 ## Try it without an account
@@ -15,7 +15,7 @@ Demo data lives in memory and is lost on reload.
 ## Connect Supabase
 
 1. Create a project at <https://supabase.com>.
-2. Open the SQL editor and run `supabase/migrations/20261221000000_initial_schema.sql` once. It creates the tables, the private photo bucket and the access policies.
+2. Open the SQL editor and run every file in `supabase/migrations`, in name order and once each. They create the tables, the private photo bucket and the access policies. When a new version adds a migration, run it before publishing that version.
 3. In Authentication, add your user with email and password, then turn off new user sign-ups.
 4. Copy the project URL and the **publishable** key into `src/app/config/supabase.config.ts`. That key is meant to be public; the access policies protect the data. Never put the secret key in this project.
 5. Run `npm start`.
@@ -40,7 +40,7 @@ npm run test:db
 npm run build
 ```
 
-`test:db` runs the migration on an embedded Postgres and verifies that one user can never reach another user's data.
+`test:db` runs the migrations on an embedded Postgres and verifies that one user can never reach another user's data.
 
 ## Structure
 

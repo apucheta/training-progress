@@ -3,20 +3,27 @@ import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { formatWeight, formatWeightChange } from '../../domain/format-weight';
 import { formatLocalDate, today } from '../../domain/local-date';
 import { WeightEntry } from '../../domain/models';
-import { WeightRepository } from '../../domain/repositories';
+import {
+  ProfileRepository,
+  WeightGoalRepository,
+  WeightRepository,
+} from '../../domain/repositories';
+import { achievedStages, goalStatus, healthyRange } from '../../domain/weight-goal';
 import { pastOrToday } from '../../shared/date-rules';
 import { errorMessage } from '../../shared/error-message';
 import { followToday } from '../../shared/follow-today';
+import { GoalMessage } from '../../shared/goal-message';
 import { listResource } from '../../shared/list-resource';
 import { FieldError } from '../../shared/field-error';
 import { validWeight } from '../../shared/weight-rules';
+import { GoalForm } from './goal-form';
 import { WeightChartView } from './weight-chart';
 
 const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null });
 
 @Component({
   selector: 'app-weight-page',
-  imports: [FieldError, FormField, FormRoot, WeightChartView],
+  imports: [FieldError, FormField, FormRoot, GoalForm, GoalMessage, WeightChartView],
   template: `
     <h1>Peso</h1>
     @if (error() || loadError(); as message) {
@@ -28,8 +35,42 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
           <strong>{{ formatWeight(entries()[0].weightKg) }} kg</strong>
           <span class="muted">{{ changeSinceStart() }}</span>
         </p>
-        <app-weight-chart [entries]="entries()" />
+        @if (status(); as status) {
+          <app-goal-message [status]="status" />
+          @if (nextTargetKg(); as nextKg) {
+            <div class="actions proposal">
+              <button type="button" [disabled]="isUpdatingGoal()" (click)="accept(nextKg)">
+                Aceptar {{ formatWeight(nextKg) }} kg
+              </button>
+              <button type="button" class="secondary" (click)="isEditingGoal.set(true)">
+                Elegir otro
+              </button>
+            </div>
+          }
+        }
+        <app-weight-chart
+          [entries]="entries()"
+          [stages]="stages()"
+          [targetKg]="activeTargetKg()"
+          [range]="range()"
+        />
+        @if (canEditGoal()) {
+          <button type="button" class="quiet" (click)="isEditingGoal.set(true)">
+            {{ status() ? 'Cambiar objetivo' : 'Definir un peso objetivo' }}
+          </button>
+        }
       </section>
+      @if (isEditingGoal()) {
+        <app-goal-form
+          [currentKg]="entries()[0].weightKg"
+          [profile]="profile()"
+          [activeTargetKg]="activeTargetKg()"
+          [proposedKg]="nextTargetKg()"
+          [isTargetOptional]="status()?.kind === 'achieved'"
+          (saved)="closeGoalForm()"
+          (cancelled)="closeGoalForm()"
+        />
+      }
     } @else if (weights.isLoading()) {
       <p class="muted">Cargando…</p>
     } @else if (!loadError()) {
@@ -94,13 +135,54 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
       white-space: nowrap;
       font-size: 2rem;
     }
+    .proposal {
+      margin: 0 0 16px;
+    }
   `,
 })
 export class WeightPage {
   private readonly repository = inject(WeightRepository);
   protected readonly weights = listResource(() => this.repository.list());
   protected readonly entries = this.weights.items;
-  protected readonly loadError = this.weights.error;
+  private readonly goalRepository = inject(WeightGoalRepository);
+  private readonly profileRepository = inject(ProfileRepository);
+  private readonly goals = listResource(() => this.goalRepository.list());
+  private readonly profiles = listResource(async () => {
+    const profile = await this.profileRepository.get();
+    return profile ? [profile] : [];
+  });
+  protected readonly loadError = computed(
+    () => this.weights.error() || this.goals.error() || this.profiles.error(),
+  );
+  protected readonly profile = computed(() => this.profiles.items()[0] ?? null);
+  protected readonly range = computed(() => {
+    const profile = this.profile();
+    return profile && healthyRange(profile);
+  });
+  protected readonly stages = computed(() => achievedStages(this.goals.items(), this.entries()));
+  protected readonly status = computed(() =>
+    goalStatus(this.goals.items(), this.entries(), this.range()),
+  );
+  protected readonly activeTargetKg = computed(() => {
+    const status = this.status();
+    return status?.kind === 'active' ? status.targetKg : null;
+  });
+  protected readonly nextTargetKg = computed(() => {
+    const status = this.status();
+    return status?.kind === 'achieved' ? status.nextTargetKg : null;
+  });
+  protected readonly isEditingGoal = signal(false);
+  private readonly isAccepting = signal(false);
+  protected readonly isUpdatingGoal = computed(() => this.isAccepting() || this.goals.isLoading());
+  protected readonly canEditGoal = computed(
+    () =>
+      !this.isEditingGoal() &&
+      this.nextTargetKg() === null &&
+      !this.goals.isLoading() &&
+      !this.profiles.isLoading() &&
+      !this.goals.error() &&
+      !this.profiles.error(),
+  );
   protected readonly error = signal('');
   protected readonly formatDate = formatLocalDate;
   protected readonly formatWeight = formatWeight;
@@ -124,6 +206,22 @@ export class WeightPage {
 
   constructor() {
     followToday(this.entryForm.measuredOn);
+  }
+
+  protected async accept(targetKg: number): Promise<void> {
+    this.isAccepting.set(true);
+    await this.run(async () => {
+      const startKg = this.entries()[0].weightKg;
+      await this.goalRepository.add({ startedOn: today(), startKg, targetKg });
+      this.closeGoalForm();
+    });
+    this.isAccepting.set(false);
+  }
+
+  protected closeGoalForm(): void {
+    this.isEditingGoal.set(false);
+    this.goals.refresh();
+    this.profiles.refresh();
   }
 
   private async save(): Promise<void> {

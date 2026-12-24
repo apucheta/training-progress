@@ -11,7 +11,7 @@ import { errorMessage } from './shared/error-message';
     @if (isConfigured) {
       @if (user()) {
         <header class="bar">
-          <strong>Progreso de boxeo</strong>
+          <strong>Mi progreso</strong>
           <button type="button" class="quiet" (click)="signOut()">Salir</button>
         </header>
         <nav aria-label="Principal">
@@ -29,7 +29,7 @@ import { errorMessage } from './shared/error-message';
             >Comparar</a
           >
           <a routerLink="/training" routerLinkActive="active" ariaCurrentWhenActive="page"
-            >Clases</a
+            >Entrenamientos</a
           >
         </nav>
       }

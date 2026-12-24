@@ -1,6 +1,6 @@
 {
-  "name": "Progreso de boxeo",
-  "short_name": "Boxeo",
+  "name": "Mi progreso",
+  "short_name": "Mi progreso",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
@@ -54,7 +54,7 @@
       "purpose": "maskable any"
     }
   ],
-  "description": "Fotos, peso y clases de boxeo",
+  "description": "Fotos, peso y entrenamientos",
   "theme_color": "#c8372d",
   "background_color": "#f6f5f4",
   "lang": "es"

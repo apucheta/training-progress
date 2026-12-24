@@ -10,24 +10,30 @@ export class SupabaseTrainingSessionRepository extends TrainingSessionRepository
   async list(): Promise<TrainingSession[]> {
     const result = await this.client
       .from('training_sessions')
-      .select('id, trained_on, duration_minutes, feeling, note')
+      .select('id, trained_on, activity, duration_minutes, feeling, note')
       .order('trained_on', { ascending: false })
       .order('created_at', { ascending: false });
     throwOnError(result);
     return (result.data ?? []).map((row) => ({
       id: row.id,
       trainedOn: row.trained_on,
+      activity: row.activity,
       durationMinutes: row.duration_minutes,
       feeling: row.feeling,
       note: row.note,
     }));
   }
 
-  async add({ trainedOn, durationMinutes, feeling, note }: NewTrainingSession): Promise<void> {
+  async add(session: NewTrainingSession): Promise<void> {
+    const { trainedOn, activity, durationMinutes, feeling, note } = session;
     throwOnError(
-      await this.client
-        .from('training_sessions')
-        .insert({ trained_on: trainedOn, duration_minutes: durationMinutes, feeling, note }),
+      await this.client.from('training_sessions').insert({
+        trained_on: trainedOn,
+        activity,
+        duration_minutes: durationMinutes,
+        feeling,
+        note,
+      }),
     );
   }
 

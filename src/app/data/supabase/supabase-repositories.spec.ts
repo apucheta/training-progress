@@ -4,7 +4,9 @@ import { createMockSupabase, MockReply, RecordedRequest } from '../../../mocks/s
 import { AuthGateway } from '../../domain/repositories';
 import { SUPABASE_CLIENT } from './supabase-client';
 import { SupabaseCheckInRepository } from './supabase-check-in.repository';
+import { SupabaseProfileRepository } from './supabase-profile.repository';
 import { SupabaseTrainingSessionRepository } from './supabase-training-session.repository';
+import { SupabaseWeightGoalRepository } from './supabase-weight-goal.repository';
 import { SupabaseWeightRepository } from './supabase-weight.repository';
 
 const setup = (reply: (request: RecordedRequest) => MockReply) => {
@@ -16,6 +18,8 @@ const setup = (reply: (request: RecordedRequest) => MockReply) => {
       SupabaseWeightRepository,
       SupabaseCheckInRepository,
       SupabaseTrainingSessionRepository,
+      SupabaseWeightGoalRepository,
+      SupabaseProfileRepository,
     ],
   });
   return requests;
@@ -157,20 +161,84 @@ describe('SupabaseTrainingSessionRepository', () => {
         ? { status: 201 }
         : {
             body: [
-              { id: 't1', trained_on: '2027-01-05', duration_minutes: 60, feeling: 4, note: 'Jab' },
+              {
+                id: 't1',
+                trained_on: '2027-01-05',
+                activity: 'Correr',
+                duration_minutes: 60,
+                feeling: 4,
+                note: 'Jab',
+              },
             ],
           },
     );
     const repository = TestBed.inject(SupabaseTrainingSessionRepository);
-    await repository.add({ trainedOn: '2027-01-05', durationMinutes: 60, feeling: 4, note: 'Jab' });
+    await repository.add({
+      trainedOn: '2027-01-05',
+      activity: 'Correr',
+      durationMinutes: 60,
+      feeling: 4,
+      note: 'Jab',
+    });
     expect(requests[0].body).toEqual({
       trained_on: '2027-01-05',
+      activity: 'Correr',
       duration_minutes: 60,
       feeling: 4,
       note: 'Jab',
     });
     expect(await repository.list()).toEqual([
-      { id: 't1', trainedOn: '2027-01-05', durationMinutes: 60, feeling: 4, note: 'Jab' },
+      {
+        id: 't1',
+        trainedOn: '2027-01-05',
+        activity: 'Correr',
+        durationMinutes: 60,
+        feeling: 4,
+        note: 'Jab',
+      },
     ]);
+  });
+});
+
+describe('SupabaseWeightGoalRepository', () => {
+  it('stores and maps goals, newest first', async () => {
+    const requests = setup(({ method }) =>
+      method === 'POST'
+        ? { status: 201 }
+        : { body: [{ id: 'g1', started_on: '2027-01-04', start_kg: 82.4, target_kg: 80 }] },
+    );
+    const repository = TestBed.inject(SupabaseWeightGoalRepository);
+    const goal = { startedOn: '2027-01-04', startKg: 82.4, targetKg: 80 };
+    await repository.add(goal);
+    expect(requests[0].body).toEqual({ started_on: '2027-01-04', start_kg: 82.4, target_kg: 80 });
+    expect(await repository.list()).toEqual([{ id: 'g1', ...goal }]);
+    expect(requests[1].query.get('order')).toBe('created_at.desc');
+  });
+});
+
+describe('SupabaseProfileRepository', () => {
+  it('has no profile until one is saved', async () => {
+    setup(() => ({ body: [] }));
+    expect(await TestBed.inject(SupabaseProfileRepository).get()).toBeNull();
+  });
+
+  it('maps the height with and without a custom range', async () => {
+    const row = { height_cm: 175, range_min_kg: null as number | null, range_max_kg: null };
+    setup(() => ({ body: [row] }));
+    const repository = TestBed.inject(SupabaseProfileRepository);
+    expect(await repository.get()).toEqual({ heightCm: 175, customRange: null });
+    Object.assign(row, { range_min_kg: 60, range_max_kg: 80 });
+    expect(await repository.get()).toEqual({
+      heightCm: 175,
+      customRange: { minKg: 60, maxKg: 80 },
+    });
+  });
+
+  it('replaces the stored profile, clearing a removed custom range', async () => {
+    const requests = setup(() => ({ status: 201 }));
+    await TestBed.inject(SupabaseProfileRepository).save({ heightCm: 175, customRange: null });
+    expect(requests[0].body).toEqual({ height_cm: 175, range_min_kg: null, range_max_kg: null });
+    expect(requests[0].query.get('on_conflict')).toBe('user_id');
+    expect(requests[0].prefer).toContain('resolution=merge-duplicates');
   });
 });
