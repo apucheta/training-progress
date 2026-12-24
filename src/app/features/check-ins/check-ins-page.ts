@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { formatWeight } from '../../domain/format-weight';
 import { formatLocalDate } from '../../domain/local-date';
 import { GoalTracker } from '../../domain/goal-tracker';
@@ -13,12 +14,19 @@ import { CheckInForm } from './check-in-form';
 
 @Component({
   selector: 'app-check-ins-page',
-  imports: [CheckInForm, GoalMessage],
+  imports: [CheckInForm, GoalMessage, RouterLink],
   template: `
     <div class="title">
       <h1>Fotos</h1>
       @if (!isAdding()) {
-        <button type="button" (click)="startAdding()">Nueva foto</button>
+        <div class="actions">
+          @if (checkIns().length >= 2) {
+            <button type="button" class="secondary" routerLink="/check-ins/compare">
+              Comparar
+            </button>
+          }
+          <button type="button" (click)="startAdding()">Nueva foto</button>
+        </div>
       }
     </div>
     @if (error() || loadError(); as message) {
@@ -75,6 +83,9 @@ import { CheckInForm } from './check-in-form';
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+    }
+    .title .actions {
+      margin-top: 0;
     }
     ul {
       display: grid;

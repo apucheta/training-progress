@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
+import { RouterLink } from '@angular/router';
 import { formatWeight, formatWeightChange } from '../../domain/format-weight';
 import { formatLocalDate, today } from '../../domain/local-date';
 import { WeightEntry } from '../../domain/models';
@@ -23,7 +24,7 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
 
 @Component({
   selector: 'app-weight-page',
-  imports: [FieldError, FormField, FormRoot, GoalForm, GoalMessage, WeightChartView],
+  imports: [FieldError, FormField, FormRoot, GoalForm, GoalMessage, RouterLink, WeightChartView],
   template: `
     <h1>Peso</h1>
     @if (error() || loadError(); as message) {
@@ -48,6 +49,12 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
             </div>
           }
         }
+        @if (needsHeight() && !isEditingGoal()) {
+          <p class="muted">
+            Falta tu altura en <a routerLink="/settings">Ajustes</a> para calcular tu rango
+            saludable.
+          </p>
+        }
         <app-weight-chart
           [entries]="entries()"
           [stages]="stages()"
@@ -63,10 +70,9 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
       @if (isEditingGoal()) {
         <app-goal-form
           [currentKg]="entries()[0].weightKg"
-          [profile]="profile()"
+          [range]="range()"
           [activeTargetKg]="activeTargetKg()"
           [proposedKg]="nextTargetKg()"
-          [isTargetOptional]="status()?.kind === 'achieved'"
           (saved)="closeGoalForm()"
           (cancelled)="closeGoalForm()"
         />
@@ -154,11 +160,13 @@ export class WeightPage {
   protected readonly loadError = computed(
     () => this.weights.error() || this.goals.error() || this.profiles.error(),
   );
-  protected readonly profile = computed(() => this.profiles.items()[0] ?? null);
   protected readonly range = computed(() => {
-    const profile = this.profile();
-    return profile && healthyRange(profile);
+    const [profile] = this.profiles.items();
+    return profile ? healthyRange(profile) : null;
   });
+  protected readonly needsHeight = computed(
+    () => !this.range() && !this.profiles.isLoading() && !this.profiles.error(),
+  );
   protected readonly stages = computed(() => achievedStages(this.goals.items(), this.entries()));
   protected readonly status = computed(() =>
     goalStatus(this.goals.items(), this.entries(), this.range()),
@@ -221,7 +229,6 @@ export class WeightPage {
   protected closeGoalForm(): void {
     this.isEditingGoal.set(false);
     this.goals.refresh();
-    this.profiles.refresh();
   }
 
   private async save(): Promise<void> {

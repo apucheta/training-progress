@@ -1,4 +1,5 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { formatWeight, formatWeightChange } from '../../domain/format-weight';
 import { formatLocalDate } from '../../domain/local-date';
 import {
@@ -10,7 +11,9 @@ import { listResource } from '../../shared/list-resource';
 
 @Component({
   selector: 'app-compare-page',
+  imports: [RouterLink],
   template: `
+    <button type="button" class="quiet" routerLink="/check-ins">Volver a Fotos</button>
     <h1>Antes y ahora</h1>
     @if (checkIns().length === 0 && loadError(); as message) {
       <p class="error" role="alert">{{ message }}</p>
@@ -44,15 +47,33 @@ import { listResource } from '../../shared/list-resource';
         </div>
         @if (before(); as before) {
           @if (after(); as after) {
-            <div class="stage">
+            <div class="modes" role="group" aria-label="Modo de comparar">
+              <button
+                type="button"
+                class="secondary"
+                [attr.aria-pressed]="!isVertical()"
+                (click)="isVertical.set(false)"
+              >
+                Horizontal
+              </button>
+              <button
+                type="button"
+                class="secondary"
+                [attr.aria-pressed]="isVertical()"
+                (click)="isVertical.set(true)"
+              >
+                Vertical
+              </button>
+            </div>
+            <div class="stage" [class.vertical]="isVertical()" [style.--position.%]="position()">
               <img [src]="after.photoUrl" [alt]="'Ahora, ' + formatDate(after.takenOn)" />
               <img
                 class="before"
                 [src]="before.photoUrl"
                 [alt]="'Antes, ' + formatDate(before.takenOn)"
-                [style.clip-path]="'inset(0 ' + (100 - position()) + '% 0 0)'"
+                [style.clip-path]="clipPath()"
               />
-              <div class="divider" [style.left.%]="position()"></div>
+              <div class="divider"></div>
               <input
                 type="range"
                 min="0"
@@ -93,12 +114,17 @@ import { listResource } from '../../shared/list-resource';
     }
     .divider {
       position: absolute;
-      top: 0;
-      bottom: 0;
+      inset: 0 auto 0 var(--position);
       width: 3px;
       margin-left: -1.5px;
       background: #fff;
       pointer-events: none;
+    }
+    .vertical .divider {
+      inset: var(--position) 0 auto;
+      width: auto;
+      height: 3px;
+      margin: -1.5px 0 0;
     }
     input {
       position: absolute;
@@ -106,6 +132,26 @@ import { listResource } from '../../shared/list-resource';
       width: 100%;
       margin: 0;
       padding: 0;
+    }
+    .vertical input {
+      inset: 0 4px 0 auto;
+      width: 44px;
+      height: 100%;
+      writing-mode: vertical-lr;
+    }
+    .modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .modes [aria-pressed='true'] {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .modes [aria-pressed='false'] {
+      color: var(--text-muted);
+      font-weight: 400;
     }
   `,
 })
@@ -125,6 +171,11 @@ export class ComparePage {
     this.checkIns().find(({ id }) => id === this.afterId()),
   );
   protected readonly position = signal(50);
+  protected readonly isVertical = signal(false);
+  protected readonly clipPath = computed(() => {
+    const hidden = `${100 - this.position()}%`;
+    return this.isVertical() ? `inset(0 0 ${hidden} 0)` : `inset(0 ${hidden} 0 0)`;
+  });
   protected readonly formatDate = formatLocalDate;
 
   protected readonly weightChange = computed(() => {

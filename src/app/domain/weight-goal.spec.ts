@@ -94,6 +94,7 @@ describe('goalStatus', () => {
       targetKg: 80,
       achievedOn: '2027-02-01',
       nextTargetKg: 76.3,
+      isInRange: false,
     });
   });
 
@@ -102,7 +103,14 @@ describe('goalStatus', () => {
     expect(status([entry('2027-02-01', 75.8), entry('2027-01-04', 82.4)], [goal])).toMatchObject({
       kind: 'achieved',
       nextTargetKg: null,
+      isInRange: true,
     });
+  });
+
+  it('does not call a weight healthy without knowing the range', () => {
+    expect(
+      goalStatus([mockWeightGoal], [entry('2027-02-01', 80), entry('2027-01-04', 82.4)], null),
+    ).toMatchObject({ kind: 'achieved', nextTargetKg: null, isInRange: false });
   });
 
   it('keeps a goal achieved after gaining weight again', () => {

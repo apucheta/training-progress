@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { submitForm, typeInto } from '../../../mocks/form-helpers.mock';
 import {
   createMockProfileRepository,
@@ -38,6 +39,7 @@ describe('WeightPage', () => {
     ]);
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: WeightRepository, useValue: repository },
         { provide: WeightGoalRepository, useValue: goals },
         { provide: ProfileRepository, useValue: profiles },
@@ -97,27 +99,64 @@ describe('WeightPage', () => {
         { id: 'w1', measuredOn: '2027-01-04', weightKg: 82.4 },
       ]);
 
-    it('sets the weight suggested by the BMI for a first height', async () => {
-      profiles.get.mockResolvedValue(null);
-      await open();
+    it('sets the weight suggested by the BMI for the height of the profile', async () => {
       document.body.append(element());
       await click('Definir un peso objetivo');
       expect(document.activeElement?.textContent).toBe('Peso objetivo');
       element().remove();
-      typeInto(fixture, 'app-goal-form input', '175');
-      await fixture.whenStable();
       expect(text()).toContain('56,7 a 76,3 kg');
       await click('Usar el peso sugerido: 76,3 kg');
       goals.list.mockResolvedValue([{ ...mockWeightGoal, targetKg: 76.3 }]);
       await submitForm(fixture);
-      expect(profiles.save).toHaveBeenCalledWith({ heightCm: 175, customRange: null });
       expect(goals.add).toHaveBeenCalledWith({
         startedOn: today(),
         startKg: 81.6,
         targetKg: 76.3,
       });
+      expect(profiles.save).not.toHaveBeenCalled();
       expect(text()).toContain('Estas a 5,3 kg de tu peso objetivo (76,3 kg)');
       expect(element().querySelector('app-goal-form')).toBeNull();
+    });
+
+    it('sends to the settings for the height and still accepts a custom weight', async () => {
+      profiles.get.mockResolvedValue(null);
+      await open();
+      await click('Definir un peso objetivo');
+      expect(element().querySelector('app-goal-form a')!.getAttribute('href')).toBe('/settings');
+      expect(button('Usar el peso sugerido')).toBeUndefined();
+      await submitForm(fixture);
+      expect(text()).toContain('Falta el peso objetivo');
+      typeInto(fixture, '[data-testid=target]', '78');
+      await submitForm(fixture);
+      expect(goals.add).toHaveBeenCalledWith(expect.objectContaining({ targetKg: 78 }));
+    });
+
+    it('asks for the height before calling an achieved weight healthy', async () => {
+      goals.list.mockResolvedValue([mockWeightGoal]);
+      profiles.get.mockResolvedValue(null);
+      achieve();
+      await open();
+      expect(text()).toContain('Llegaste a tu peso objetivo de 80 kg');
+      expect(text()).not.toContain('Estas en tu rango saludable');
+      expect(element().querySelector('a[href="/settings"]')).not.toBeNull();
+    });
+
+    it('keeps the current stage when the same target is saved again', async () => {
+      goals.list.mockResolvedValue([mockWeightGoal]);
+      await open();
+      await click('Cambiar objetivo');
+      await submitForm(fixture);
+      expect(goals.add).not.toHaveBeenCalled();
+      expect(element().querySelector('app-goal-form')).toBeNull();
+    });
+
+    it('keeps the typed target when the goal cannot be saved', async () => {
+      goals.add.mockRejectedValue(new Error('No connection'));
+      await click('Definir un peso objetivo');
+      typeInto(fixture, '[data-testid=target]', '78');
+      await submitForm(fixture);
+      expect(text()).toContain('No connection');
+      expect(element().querySelector<HTMLInputElement>('[data-testid=target]')!.value).toBe('78');
     });
 
     it('accepts a custom weight and warns when it is outside the range', async () => {
@@ -129,31 +168,6 @@ describe('WeightPage', () => {
       await submitForm(fixture);
       expect(text()).not.toContain('Ese peso queda fuera');
       expect(goals.add).toHaveBeenCalledWith(expect.objectContaining({ targetKg: 78 }));
-    });
-
-    it('rejects a height in meters and the current weight as target', async () => {
-      await click('Definir un peso objetivo');
-      typeInto(fixture, 'app-goal-form input', '1.75');
-      typeInto(fixture, '[data-testid=target]', '81.6');
-      await submitForm(fixture);
-      expect(goals.add).not.toHaveBeenCalled();
-      expect(profiles.save).not.toHaveBeenCalled();
-      expect(text()).toContain('La altura va en cm, desde 120');
-      expect(text()).toContain('Ese ya es tu peso actual');
-    });
-
-    it('changes only the range without starting a new stage', async () => {
-      goals.list.mockResolvedValue([mockWeightGoal]);
-      await open();
-      await click('Cambiar objetivo');
-      typeInto(fixture, 'details div div:first-child input', '70');
-      typeInto(fixture, 'details div div:last-child input', '84');
-      await submitForm(fixture);
-      expect(profiles.save).toHaveBeenCalledWith({
-        heightCm: 175,
-        customRange: { minKg: 70, maxKg: 84 },
-      });
-      expect(goals.add).not.toHaveBeenCalled();
     });
 
     it('encourages after getting closer and does not scold after moving away', async () => {
@@ -202,41 +216,8 @@ describe('WeightPage', () => {
       await click('Definir un peso objetivo');
       typeInto(fixture, '[data-testid=target]', '81.601');
       await submitForm(fixture);
-      expect(profiles.save).not.toHaveBeenCalled();
-      expect(text()).toContain('Ese ya es tu peso actual');
-    });
-
-    it('shows the stored range after cancelling a goal that failed to save', async () => {
-      goals.add.mockRejectedValue(new Error('No connection'));
-      await click('Definir un peso objetivo');
-      typeInto(fixture, '[data-testid=target]', '78');
-      await submitForm(fixture);
-      expect(text()).toContain('No connection');
-      const calls = profiles.get.mock.calls.length;
-      await click('Cancelar');
-      expect(profiles.get).toHaveBeenCalledTimes(calls + 1);
-    });
-
-    it('changes only the height after achieving a healthy goal', async () => {
-      goals.list.mockResolvedValue([mockWeightGoal]);
-      profiles.get.mockResolvedValue({ heightCm: 185, customRange: null });
-      achieve();
-      await open();
-      await click('Cambiar objetivo');
-      typeInto(fixture, 'app-goal-form input', '184');
-      await submitForm(fixture);
-      expect(profiles.save).toHaveBeenCalledWith({ heightCm: 184, customRange: null });
       expect(goals.add).not.toHaveBeenCalled();
-    });
-
-    it('needs a target for the first goal', async () => {
-      profiles.get.mockResolvedValue(null);
-      await open();
-      await click('Definir un peso objetivo');
-      typeInto(fixture, 'app-goal-form input', '175');
-      await submitForm(fixture);
-      expect(profiles.save).not.toHaveBeenCalled();
-      expect(text()).toContain('Falta el peso');
+      expect(text()).toContain('Ese ya es tu peso actual');
     });
 
     it('proposes nothing when the achieved weight is healthy', async () => {
@@ -244,7 +225,7 @@ describe('WeightPage', () => {
       profiles.get.mockResolvedValue({ heightCm: 185, customRange: null });
       achieve();
       await open();
-      expect(text()).toContain('Gran trabajo');
+      expect(text()).toContain('Estas en tu rango saludable');
       expect(button('Aceptar')).toBeUndefined();
       expect(button('Cambiar objetivo')).toBeDefined();
     });

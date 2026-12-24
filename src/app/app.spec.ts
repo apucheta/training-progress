@@ -60,4 +60,22 @@ describe('App', () => {
     await fixture.whenStable();
     await vi.waitFor(() => expect(router.url).toBe('/login'));
   });
+
+  it('opens the comparison from the photos and comes back', async () => {
+    const { router, element, fixture } = await start(user, '/check-ins');
+    const click = async (label: string) => {
+      [...element.querySelectorAll('button')]
+        .find((button) => button.textContent.includes(label))!
+        .click();
+      await fixture.whenStable();
+    };
+    const tabs = [...element.querySelectorAll('nav a')].map((tab) => tab.textContent.trim());
+    expect(tabs).toEqual(['Peso', 'Fotos', 'Entrenamientos']);
+    await click('Comparar');
+    await vi.waitFor(() => expect(router.url).toBe('/check-ins/compare'));
+    await fixture.whenStable();
+    expect(element.querySelector('nav a.active')!.textContent).toBe('Fotos');
+    await click('Volver a Fotos');
+    await vi.waitFor(() => expect(router.url).toBe('/check-ins'));
+  });
 });

@@ -32,6 +32,10 @@ The live site is <https://boxing-progress.pages.dev>. It was published by direct
 
 On Android, open the site in Chrome and choose **Add to home screen** or **Install app**. The camera and installation need HTTPS, which Pages provides.
 
+### App icon
+
+Each device chooses its icon in **Ajustes**. The choice is kept in the browser and selects which `public/manifest*.webmanifest` is used to install the app, so the icon on the home screen changes after uninstalling and installing again. All the manifests share the same `id`. To add an icon, add its SVG and PNG files to `public/icons`, its manifest, and an entry in `src/app/core/app-icon.ts`.
+
 ## Checks
 
 ```bash

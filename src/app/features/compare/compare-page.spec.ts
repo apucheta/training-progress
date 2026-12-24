@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { mockCheckIns } from '../../../mocks/check-ins.mock';
 import {
   createMockCheckInRepository,
@@ -13,6 +14,7 @@ describe('ComparePage', () => {
     repository.list.mockResolvedValue(checkIns);
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: CheckInRepository, useValue: repository },
         { provide: WeightRepository, useValue: createMockWeightRepository() },
       ],
@@ -42,6 +44,34 @@ describe('ComparePage', () => {
     expect(element.querySelector<HTMLImageElement>('img.before')!.src).toBe(
       mockCheckIns[1].photoUrl,
     );
+  });
+
+  it('compares in one direction at a time and keeps the position', async () => {
+    const { fixture, element } = await render();
+    const clip = () => element.querySelector<HTMLElement>('img.before')!.style.clipPath;
+    const pressed = () =>
+      [...element.querySelectorAll('[aria-pressed=true]')].map((item) => item.textContent.trim());
+    const choose = async (label: string) => {
+      [...element.querySelectorAll<HTMLButtonElement>('[aria-pressed]')]
+        .find((item) => item.textContent.includes(label))!
+        .click();
+      await fixture.whenStable();
+    };
+    const slider = element.querySelector<HTMLInputElement>('input[type=range]')!;
+    slider.value = '30';
+    slider.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(pressed()).toEqual(['Horizontal']);
+    expect(clip()).toMatch(/^inset\(0(px)? 70% 0(px)? 0(px)?\)$/);
+
+    await choose('Vertical');
+    expect(pressed()).toEqual(['Vertical']);
+    expect(clip()).toMatch(/^inset\(0(px)? 0(px)? 70%( 0(px)?)?\)$/);
+    expect(element.querySelectorAll('input[type=range]').length).toBe(1);
+
+    await choose('Horizontal');
+    expect(pressed()).toEqual(['Horizontal']);
+    expect(clip()).toMatch(/^inset\(0(px)? 70% 0(px)? 0(px)?\)$/);
   });
 
   it('asks for a second check-in when there is only one', async () => {

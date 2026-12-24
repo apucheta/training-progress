@@ -25,7 +25,7 @@ export const routes: Routes = [
           import('./features/check-ins/check-ins-page').then((m) => m.CheckInsPage),
       },
       {
-        path: 'compare',
+        path: 'check-ins/compare',
         title: 'Comparar',
         loadComponent: () => import('./features/compare/compare-page').then((m) => m.ComparePage),
       },
@@ -34,6 +34,12 @@ export const routes: Routes = [
         title: 'Entrenamientos',
         loadComponent: () =>
           import('./features/training/training-page').then((m) => m.TrainingPage),
+      },
+      {
+        path: 'settings',
+        title: 'Ajustes',
+        loadComponent: () =>
+          import('./features/settings/settings-page').then((m) => m.SettingsPage),
       },
     ],
   },

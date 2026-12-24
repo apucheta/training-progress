@@ -36,7 +36,9 @@ export class GoalMessage {
       if (status.nextTargetKg !== null) {
         return `Siguiente objetivo sugerido: ${formatWeight(status.nextTargetKg)} kg, rumbo a tu rango saludable.`;
       }
-      return 'Gran trabajo. Ahora toca mantenerlo.';
+      return status.isInRange
+        ? 'Estas en tu rango saludable. Ahora toca mantenerlo.'
+        : 'Gran trabajo.';
     }
     if (status.closerByKg === null) return 'Cada registro cuenta.';
     if (status.closerByKg > 0) {

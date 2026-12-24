@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AppIcon, iconUrl } from './core/app-icon';
 import { isBackendConfigured } from './data/backend';
 import { AuthGateway } from './domain/repositories';
 import { errorMessage } from './shared/error-message';
@@ -11,7 +12,11 @@ import { errorMessage } from './shared/error-message';
     @if (isConfigured) {
       @if (user()) {
         <header class="bar">
+          <img [src]="icon()" alt="" width="28" height="28" />
           <strong>Mi progreso</strong>
+          <a routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page"
+            >Ajustes</a
+          >
           <button type="button" class="quiet" (click)="signOut()">Salir</button>
         </header>
         <nav aria-label="Principal">
@@ -24,9 +29,6 @@ import { errorMessage } from './shared/error-message';
           >
           <a routerLink="/check-ins" routerLinkActive="active" ariaCurrentWhenActive="page"
             >Fotos</a
-          >
-          <a routerLink="/compare" routerLinkActive="active" ariaCurrentWhenActive="page"
-            >Comparar</a
           >
           <a routerLink="/training" routerLinkActive="active" ariaCurrentWhenActive="page"
             >Entrenamientos</a
@@ -56,8 +58,22 @@ import { errorMessage } from './shared/error-message';
     .bar {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      gap: 10px;
       padding: 12px 16px 4px;
+    }
+    .bar img {
+      border-radius: 7px;
+    }
+    .bar strong {
+      flex: 1;
+    }
+    .bar a {
+      padding: 10px 4px;
+      color: var(--text-muted);
+    }
+    .bar a.active {
+      color: var(--text);
+      font-weight: 600;
     }
     nav {
       display: flex;
@@ -98,6 +114,8 @@ export class App {
   private readonly auth = isBackendConfigured ? inject(AuthGateway) : null;
   private readonly router = inject(Router);
 
+  private readonly appIcon = inject(AppIcon);
+  protected readonly icon = computed(() => iconUrl(this.appIcon.current()));
   protected readonly user = computed(() => this.auth?.user() ?? null);
   protected readonly error = signal('');
   protected readonly isReady = signal(false);

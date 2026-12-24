@@ -10,7 +10,7 @@ export interface AchievedStage {
 
 export type GoalStatus =
   | { kind: 'active'; targetKg: number; remainingKg: number; closerByKg: number | null }
-  | ({ kind: 'achieved'; nextTargetKg: number | null } & AchievedStage);
+  | ({ kind: 'achieved'; nextTargetKg: number | null; isInRange: boolean } & AchievedStage);
 
 const round = (value: number, decimals: number): number => Number(value.toFixed(decimals));
 
@@ -85,10 +85,12 @@ export const goalStatus = (
 
   const [achieved] = achievedStages([goal], entriesNewestFirst);
   if (achieved) {
+    const nextTargetKg = range && suggestNextStage(latest.weightKg, range);
     return {
       kind: 'achieved',
       ...achieved,
-      nextTargetKg: range && suggestNextStage(latest.weightKg, range),
+      nextTargetKg,
+      isInRange: range !== null && nextTargetKg === null,
     };
   }
 
