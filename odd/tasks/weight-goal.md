@@ -21,7 +21,7 @@ Test runners: `npm test -- --watch=false` (Vitest), `npm run test:db` (RLS polic
 - T3: Weight page, goal form, chart and message after a photo. S1-S6. inline. done
 - T4: Activities and app name. S7. inline. done
 - T5: Independent verification and browser check. inline plus one verifier (Risk item 1). done
-- T6: Apply the migration to the real project and publish. S1-S7. inline. approved by the user (2026-12-24), in progress
+- T6: Apply the migration to the real project and publish. S1-S7. inline. done (2026-12-24). Signed-in check pending with the user
 
 ## Log
 - L1 (2026-12-23): "pienso que esta app puede ser extensible a cualquier tipo de actividad fisica. Tambien me gustaria ponerle como un peso deseado que se calcule en base al IMC o peso custom digamos para que cada registro te aliente y te muestre "estas a x,x kg de tu objetivo""
@@ -33,3 +33,4 @@ Test runners: `npm test -- --watch=false` (Vitest), `npm run test:db` (RLS polic
 - L6 (2026-12-23): independent verification: the migration holds (existing rows kept, old app version still inserts, owner-only access). One blocker, fixed: the healthy range was not drawn when every weight was far from it (S6); the scale now always reaches its nearest edge. Also fixed: a goal replaced on a day whose weight was corrected later no longer counts as achieved, double tap on accept, target equal to the current weight once rounded, stale range after a failed save, height and range editable without a new goal, and a select with "Otra" instead of a filtered suggestion list.
 - L7 (2026-12-23): after the fixes, 97 unit tests, 10 database tests and the production build pass; range, goal and typed activity checked again in the browser. Not checked: the migration and the new version against the real Supabase project, a real phone.
 - L8: known limit: correcting a wrong weight after setting a goal does not change the weight the goal started from; setting the goal again fixes it.
+- L9 (2026-12-24): "Sí, publícala". Committed as `29cac16`. The migration ran on the real project from the SQL editor, with the same checksum as the file; the stored rows are identical before and after, RLS is on in the five tables and the visitor role has no access. The new build was uploaded to Cloudflare Pages: 28 files identical to the local build. Native assessment of the commit: medium, review not due. Pending: setting a goal with the real user, on the phone.
