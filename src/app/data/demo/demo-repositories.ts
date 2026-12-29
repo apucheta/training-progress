@@ -3,6 +3,7 @@ import { fromDayNumber, toDayNumber, today } from '../../domain/local-date';
 import {
   AuthUser,
   CheckIn,
+  CheckInDetails,
   NewCheckIn,
   NewTrainingSession,
   NewWeightEntry,
@@ -83,6 +84,10 @@ export class DemoWeightGoalRepository extends WeightGoalRepository {
   async add(goal: NewWeightGoal): Promise<void> {
     this.goals = [{ ...goal, id: crypto.randomUUID() }, ...this.goals];
   }
+
+  async remove(ids: readonly string[]): Promise<void> {
+    this.goals = this.goals.filter(({ id }) => !ids.includes(id));
+  }
 }
 
 @Injectable()
@@ -129,6 +134,12 @@ export class DemoCheckInRepository extends CheckInRepository {
     ];
   }
 
+  async update(id: string, details: CheckInDetails): Promise<void> {
+    this.checkIns = this.checkIns.map((checkIn) =>
+      checkIn.id === id ? { ...checkIn, ...details } : checkIn,
+    );
+  }
+
   async remove({ id }: CheckIn): Promise<void> {
     this.checkIns = this.checkIns.filter((checkIn) => checkIn.id !== id);
   }
@@ -161,6 +172,10 @@ export class DemoTrainingSessionRepository extends TrainingSessionRepository {
 
   async add(session: NewTrainingSession): Promise<void> {
     this.sessions = [{ ...session, id: crypto.randomUUID() }, ...this.sessions];
+  }
+
+  async update(id: string, session: NewTrainingSession): Promise<void> {
+    this.sessions = this.sessions.map((stored) => (stored.id === id ? { ...session, id } : stored));
   }
 
   async remove(id: string): Promise<void> {

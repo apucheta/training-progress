@@ -1,11 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { submitForm, typeInto } from '../../../mocks/form-helpers.mock';
-import { createMockProfileRepository } from '../../../mocks/repositories.mock';
-import { ProfileRepository } from '../../domain/repositories';
+import {
+  createMockAuthGateway,
+  createMockProfileRepository,
+} from '../../../mocks/repositories.mock';
+import { AuthGateway, ProfileRepository } from '../../domain/repositories';
 import { SettingsPage } from './settings-page';
 
 describe('SettingsPage', () => {
   let profiles: ReturnType<typeof createMockProfileRepository>;
+  let auth: ReturnType<typeof createMockAuthGateway>;
   let fixture: ComponentFixture<SettingsPage>;
   const element = () => fixture.nativeElement as HTMLElement;
   const text = () => element().textContent;
@@ -18,13 +22,29 @@ describe('SettingsPage', () => {
   beforeEach(async () => {
     localStorage.clear();
     profiles = createMockProfileRepository();
+    auth = createMockAuthGateway();
     TestBed.configureTestingModule({
-      providers: [{ provide: ProfileRepository, useValue: profiles }],
+      providers: [
+        { provide: ProfileRepository, useValue: profiles },
+        { provide: AuthGateway, useValue: auth },
+      ],
     });
     await open();
   });
 
   afterEach(() => localStorage.clear());
+
+  it('signs out from the account section and explains a failure', async () => {
+    const signOut = [...element().querySelectorAll('button')].find(
+      (button) => button.textContent.trim() === 'Salir',
+    )!;
+    expect(text()).toContain('boxer@example.test');
+    auth.signOut.mockRejectedValue(new Error('No connection'));
+    signOut.click();
+    await fixture.whenStable();
+    expect(auth.signOut).toHaveBeenCalledTimes(1);
+    expect(text()).toContain('No connection');
+  });
 
   it('shows the stored height and the healthy range', () => {
     expect(input('height').value).toBe('175');

@@ -56,6 +56,7 @@ describe('App', () => {
   it('returns to the login page when the session ends', async () => {
     const { auth, router, fixture } = await start(user, '/training');
     expect(router.url).toBe('/training');
+    expect(fixture.nativeElement.querySelector('header').textContent).not.toContain('Salir');
     auth.user.set(null);
     await fixture.whenStable();
     await vi.waitFor(() => expect(router.url).toBe('/login'));

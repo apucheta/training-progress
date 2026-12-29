@@ -12,11 +12,13 @@ import {
 import { achievedStages, goalStatus, healthyRange } from '../../domain/weight-goal';
 import { pastOrToday } from '../../shared/date-rules';
 import { errorMessage } from '../../shared/error-message';
+import { focusAfterRender, focusFirstError } from '../../shared/focus';
 import { followToday } from '../../shared/follow-today';
 import { GoalMessage } from '../../shared/goal-message';
 import { listResource } from '../../shared/list-resource';
+import { LoadError } from '../../shared/load-error';
 import { FieldError } from '../../shared/field-error';
-import { validWeight } from '../../shared/weight-rules';
+import { REPLACE_UNKNOWN, validWeight } from '../../shared/weight-rules';
 import { GoalForm } from './goal-form';
 import { WeightChartView } from './weight-chart';
 
@@ -24,45 +26,92 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
 
 @Component({
   selector: 'app-weight-page',
-  imports: [FieldError, FormField, FormRoot, GoalForm, GoalMessage, RouterLink, WeightChartView],
+  imports: [
+    FieldError,
+    FormField,
+    FormRoot,
+    GoalForm,
+    GoalMessage,
+    LoadError,
+    RouterLink,
+    WeightChartView,
+  ],
   template: `
     <h1>Peso</h1>
-    @if (error() || loadError(); as message) {
+    @if (error(); as message) {
       <p class="error" role="alert">{{ message }}</p>
     }
+    <section class="card">
+      <form
+        class="entry"
+        aria-label="Registrar peso"
+        [formRoot]="entryForm"
+        (input)="savedMessage.set('')"
+      >
+        <div>
+          <label
+            >Peso (kg)
+            <input type="number" step="0.1" inputmode="decimal" [formField]="entryForm.weightKg"
+          /></label>
+          <app-field-error [field]="entryForm.weightKg" />
+        </div>
+        <div>
+          <label>Fecha <input type="date" [formField]="entryForm.measuredOn" /></label>
+          <app-field-error [field]="entryForm.measuredOn" />
+        </div>
+        <button type="submit" [disabled]="entryForm().submitting()">
+          {{ entryForm().submitting() ? 'Guardando…' : 'Guardar peso' }}
+        </button>
+      </form>
+      <p class="muted" role="status">{{ replaceWarning() }}</p>
+      <p class="saved" role="status">{{ savedMessage() }}</p>
+    </section>
+
+    @if (loadError(); as message) {
+      <app-load-error [message]="message" (retry)="reload()" />
+    }
     @if (entries().length > 0) {
-      <section class="card">
+      <section class="card summary" tabindex="-1" aria-label="Progreso">
         <p class="headline">
           <strong>{{ formatWeight(entries()[0].weightKg) }} kg</strong>
           <span class="muted">{{ changeSinceStart() }}</span>
         </p>
-        @if (status(); as status) {
-          <app-goal-message [status]="status" />
-          @if (nextTargetKg(); as nextKg) {
-            <div class="actions proposal">
-              <button type="button" [disabled]="isUpdatingGoal()" (click)="accept(nextKg)">
-                Aceptar {{ formatWeight(nextKg) }} kg
-              </button>
-              <button type="button" class="secondary" (click)="isEditingGoal.set(true)">
-                Elegir otro
-              </button>
-            </div>
+        <div role="status">
+          @if (status(); as status) {
+            <app-goal-message [status]="status" />
           }
+        </div>
+        @if (nextTargetKg(); as nextKg) {
+          <div class="actions proposal">
+            <button type="button" [disabled]="isUpdatingGoal()" (click)="accept(nextKg)">
+              Aceptar {{ formatWeight(nextKg) }} kg
+            </button>
+            <button
+              type="button"
+              class="secondary"
+              data-opens-goal
+              (click)="isEditingGoal.set(true)"
+            >
+              Elegir otro
+            </button>
+          </div>
         }
-        @if (needsHeight() && !isEditingGoal()) {
-          <p class="muted">
-            Falta tu altura en <a routerLink="/settings">Ajustes</a> para calcular tu rango
-            saludable.
-          </p>
+        @if (hasChart()) {
+          @if (needsHeight() && !isEditingGoal()) {
+            <p class="muted">
+              Falta tu altura en <a routerLink="/settings">Ajustes</a> para calcular tu rango
+              saludable.
+            </p>
+          }
+          <app-weight-chart
+            [entries]="entries()"
+            [stages]="stages()"
+            [targetKg]="activeTargetKg()"
+            [range]="range()"
+          />
         }
-        <app-weight-chart
-          [entries]="entries()"
-          [stages]="stages()"
-          [targetKg]="activeTargetKg()"
-          [range]="range()"
-        />
         @if (canEditGoal()) {
-          <button type="button" class="quiet" (click)="isEditingGoal.set(true)">
+          <button type="button" class="quiet" data-opens-goal (click)="isEditingGoal.set(true)">
             {{ status() ? 'Cambiar objetivo' : 'Definir un peso objetivo' }}
           </button>
         }
@@ -74,29 +123,33 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
           [activeTargetKg]="activeTargetKg()"
           [proposedKg]="nextTargetKg()"
           (saved)="closeGoalForm()"
-          (cancelled)="closeGoalForm()"
+          (cancelled)="cancelGoalForm()"
         />
       }
     } @else if (weights.isLoading()) {
       <p class="muted">Cargando…</p>
-    } @else if (!loadError()) {
-      <p class="muted">Con el primer peso guardado aparece el progreso.</p>
     }
-
-    <form class="card inline" [formRoot]="entryForm">
-      <div>
-        <label>Fecha <input type="date" [formField]="entryForm.measuredOn" /></label>
-        <app-field-error [field]="entryForm.measuredOn" />
-      </div>
-      <div>
-        <label
-          >Peso (kg)
-          <input type="number" step="0.1" inputmode="decimal" [formField]="entryForm.weightKg"
-        /></label>
-        <app-field-error [field]="entryForm.weightKg" />
-      </div>
-      <button type="submit" [disabled]="entryForm().submitting()">Guardar peso</button>
-    </form>
+    @if (!hasChart() && !weights.isLoading() && !weights.error()) {
+      <section class="card steps">
+        <h2>Para empezar</h2>
+        <p>
+          {{
+            entries().length === 0
+              ? 'Cargar el peso de hoy para empezar a ver el progreso.'
+              : 'Con el segundo peso aparece el grafico.'
+          }}
+        </p>
+        <ul>
+          @if (needsHeight()) {
+            <li>
+              <a routerLink="/settings">Cargar tu altura</a> para calcular tu rango saludable.
+            </li>
+          }
+          <li><a routerLink="/check-ins">Sacar una foto</a> por mes para comparar los cambios.</li>
+          <li><a routerLink="/training">Anotar los entrenamientos</a> para ver cada mes.</li>
+        </ul>
+      </section>
+    }
 
     @if (entries().length > 0) {
       <h2>Historial</h2>
@@ -118,9 +171,10 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
                   type="button"
                   class="quiet"
                   [attr.aria-label]="'Borrar el peso del ' + formatDate(entry.measuredOn)"
+                  [disabled]="removingId() !== ''"
                   (click)="remove(entry)"
                 >
-                  Borrar
+                  {{ removingId() === entry.id ? 'Borrando…' : 'Borrar' }}
                 </button>
               </td>
             </tr>
@@ -130,6 +184,39 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
     }
   `,
   styles: `
+    .entry {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .entry button {
+      grid-column: 1 / -1;
+    }
+    @media (min-width: 560px) {
+      .entry {
+        grid-template-columns: 1fr 1fr auto;
+      }
+      .entry button {
+        grid-column: auto;
+        min-width: 144px;
+        margin-top: calc(0.875rem * 1.5 + 4px);
+      }
+    }
+    .steps h2,
+    .steps p {
+      margin: 0 0 8px;
+    }
+    .steps ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+    .steps li {
+      padding-block: 6px;
+    }
+    a {
+      color: inherit;
+    }
     .headline {
       display: flex;
       flex-wrap: wrap;
@@ -179,6 +266,7 @@ export class WeightPage {
     const status = this.status();
     return status?.kind === 'achieved' ? status.nextTargetKg : null;
   });
+  protected readonly hasChart = computed(() => this.entries().length > 1);
   protected readonly isEditingGoal = signal(false);
   private readonly isAccepting = signal(false);
   protected readonly isUpdatingGoal = computed(() => this.isAccepting() || this.goals.isLoading());
@@ -192,6 +280,9 @@ export class WeightPage {
       !this.profiles.error(),
   );
   protected readonly error = signal('');
+  protected readonly savedMessage = signal('');
+  protected readonly removingId = signal('');
+  private readonly focus = focusAfterRender();
   protected readonly formatDate = formatLocalDate;
   protected readonly formatWeight = formatWeight;
 
@@ -201,8 +292,19 @@ export class WeightPage {
       pastOrToday(path.measuredOn);
       validWeight(path.weightKg);
     },
-    { submission: { action: () => this.save() } },
+    { submission: { action: () => this.save(), onInvalid: focusFirstError } },
   );
+
+  protected readonly replaceWarning = computed(() => {
+    const { measuredOn, weightKg } = this.entryForm;
+    if (weightKg().value() === null && !measuredOn().dirty()) return '';
+    const stored = this.entries().find((entry) => entry.measuredOn === measuredOn().value());
+    if (stored) {
+      return `El ${formatLocalDate(stored.measuredOn)} ya tiene ${formatWeight(stored.weightKg)} kg. Al guardar se reemplaza.`;
+    }
+    const isUnknown = this.weights.isLoading() || this.weights.error() !== '';
+    return isUnknown && weightKg().value() !== null ? REPLACE_UNKNOWN : '';
+  });
 
   protected readonly changeSinceStart = computed(() => {
     const entries = this.entries();
@@ -229,6 +331,19 @@ export class WeightPage {
   protected closeGoalForm(): void {
     this.isEditingGoal.set(false);
     this.goals.refresh();
+    this.weights.refresh();
+    this.focus('.summary');
+  }
+
+  protected cancelGoalForm(): void {
+    this.isEditingGoal.set(false);
+    this.focus('[data-opens-goal]');
+  }
+
+  protected reload(): void {
+    this.weights.refresh();
+    this.goals.refresh();
+    this.profiles.refresh();
   }
 
   private async save(): Promise<void> {
@@ -236,12 +351,18 @@ export class WeightPage {
     await this.run(async () => {
       await this.repository.save({ measuredOn, weightKg: weightKg! });
       this.entryForm().reset(emptyForm());
+      this.savedMessage.set(
+        `Guardado: ${formatWeight(weightKg!)} kg, ${formatLocalDate(measuredOn)}.`,
+      );
     });
   }
 
   protected async remove(entry: WeightEntry): Promise<void> {
     if (!confirm(`¿Borrar el peso del ${formatLocalDate(entry.measuredOn)}?`)) return;
+    this.savedMessage.set('');
+    this.removingId.set(entry.id);
     await this.run(() => this.repository.remove(entry.id));
+    this.removingId.set('');
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

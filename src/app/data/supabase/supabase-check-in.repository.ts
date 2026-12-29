@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { CheckIn, NewCheckIn } from '../../domain/models';
+import { CheckIn, CheckInDetails, NewCheckIn } from '../../domain/models';
 import { AuthGateway, CheckInRepository } from '../../domain/repositories';
 import { SUPABASE_CLIENT, throwOnError } from './supabase-client';
 
@@ -54,6 +54,12 @@ export class SupabaseCheckInRepository extends CheckInRepository {
     if (stored.data?.length) return;
     if (!stored.error) await photos.remove([photoPath]);
     throwOnError(inserted);
+  }
+
+  async update(id: string, { takenOn, note }: CheckInDetails): Promise<void> {
+    throwOnError(
+      await this.client.from('check_ins').update({ taken_on: takenOn, note }).eq('id', id),
+    );
   }
 
   async remove({ id, photoPath }: CheckIn): Promise<void> {

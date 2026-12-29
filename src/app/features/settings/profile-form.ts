@@ -6,6 +6,7 @@ import { ProfileRepository } from '../../domain/repositories';
 import { healthyRange } from '../../domain/weight-goal';
 import { errorMessage } from '../../shared/error-message';
 import { FieldError } from '../../shared/field-error';
+import { focusFirstError } from '../../shared/focus';
 import { weightLimits } from '../../shared/weight-rules';
 
 interface ProfileFormValue {
@@ -75,7 +76,9 @@ interface ProfileFormValue {
         <p class="error" role="alert">{{ message }}</p>
       }
       <div class="actions">
-        <button type="submit" [disabled]="profileForm().submitting()">Guardar perfil</button>
+        <button type="submit" [disabled]="profileForm().submitting()">
+          {{ profileForm().submitting() ? 'Guardando…' : 'Guardar perfil' }}
+        </button>
       </div>
     </form>
   `,
@@ -138,7 +141,7 @@ export class ProfileForm {
           : undefined;
       });
     },
-    { submission: { action: () => this.save() } },
+    { submission: { action: () => this.save(), onInvalid: focusFirstError } },
   );
 
   protected readonly range = computed(() =>

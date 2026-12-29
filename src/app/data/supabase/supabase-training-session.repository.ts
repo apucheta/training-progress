@@ -3,6 +3,14 @@ import { NewTrainingSession, TrainingSession } from '../../domain/models';
 import { TrainingSessionRepository } from '../../domain/repositories';
 import { SUPABASE_CLIENT, throwOnError } from './supabase-client';
 
+const toRow = ({ trainedOn, activity, durationMinutes, feeling, note }: NewTrainingSession) => ({
+  trained_on: trainedOn,
+  activity,
+  duration_minutes: durationMinutes,
+  feeling,
+  note,
+});
+
 @Injectable()
 export class SupabaseTrainingSessionRepository extends TrainingSessionRepository {
   private readonly client = inject(SUPABASE_CLIENT);
@@ -25,16 +33,11 @@ export class SupabaseTrainingSessionRepository extends TrainingSessionRepository
   }
 
   async add(session: NewTrainingSession): Promise<void> {
-    const { trainedOn, activity, durationMinutes, feeling, note } = session;
-    throwOnError(
-      await this.client.from('training_sessions').insert({
-        trained_on: trainedOn,
-        activity,
-        duration_minutes: durationMinutes,
-        feeling,
-        note,
-      }),
-    );
+    throwOnError(await this.client.from('training_sessions').insert(toRow(session)));
+  }
+
+  async update(id: string, session: NewTrainingSession): Promise<void> {
+    throwOnError(await this.client.from('training_sessions').update(toRow(session)).eq('id', id));
   }
 
   async remove(id: string): Promise<void> {

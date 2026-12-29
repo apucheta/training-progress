@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AuthGateway } from '../../domain/repositories';
 import { errorMessage } from '../../shared/error-message';
 import { FieldError } from '../../shared/field-error';
+import { focusFirstError } from '../../shared/focus';
 
 @Component({
   selector: 'app-login-page',
@@ -23,7 +24,9 @@ import { FieldError } from '../../shared/field-error';
       @if (error(); as message) {
         <p class="error" role="alert">{{ message }}</p>
       }
-      <button type="submit" [disabled]="credentials().submitting()">Ingresar</button>
+      <button type="submit" [disabled]="credentials().submitting()">
+        {{ credentials().submitting() ? 'Ingresando…' : 'Ingresar' }}
+      </button>
     </form>
   `,
 })
@@ -39,7 +42,7 @@ export class LoginPage {
       email(path.email, { message: 'El email no es correcto' });
       required(path.password, { message: 'Falta la contraseña' });
     },
-    { submission: { action: () => this.signIn() } },
+    { submission: { action: () => this.signIn(), onInvalid: focusFirstError } },
   );
 
   private async signIn(): Promise<void> {

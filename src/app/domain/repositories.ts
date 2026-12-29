@@ -2,6 +2,7 @@ import { Signal } from '@angular/core';
 import {
   AuthUser,
   CheckIn,
+  CheckInDetails,
   NewCheckIn,
   NewTrainingSession,
   NewWeightEntry,
@@ -33,16 +34,19 @@ export abstract class ProfileRepository {
 export abstract class WeightGoalRepository {
   abstract list(): Promise<WeightGoal[]>;
   abstract add(goal: NewWeightGoal): Promise<void>;
+  abstract remove(ids: readonly string[]): Promise<void>;
 }
 
 export abstract class CheckInRepository {
   abstract list(): Promise<CheckIn[]>;
   abstract create(checkIn: NewCheckIn): Promise<void>;
+  abstract update(id: string, details: CheckInDetails): Promise<void>;
   abstract remove(checkIn: CheckIn): Promise<void>;
 }
 
 export abstract class TrainingSessionRepository {
   abstract list(): Promise<TrainingSession[]>;
   abstract add(session: NewTrainingSession): Promise<void>;
+  abstract update(id: string, session: NewTrainingSession): Promise<void>;
   abstract remove(id: string): Promise<void>;
 }

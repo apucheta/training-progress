@@ -1,6 +1,17 @@
-import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { PhotoProcessor } from '../../data/photo-processor';
 import { errorMessage } from '../../shared/error-message';
+
+const TIMER_SECONDS = [0, 5, 10];
 
 @Component({
   selector: 'app-camera-capture',
@@ -8,11 +19,29 @@ import { errorMessage } from '../../shared/error-message';
     @if (stream(); as stream) {
       <div class="stage">
         <video #video autoplay playsinline muted [muted]="true" [srcObject]="stream"></video>
-        @if (previousPhotoUrl(); as url) {
-          <img [src]="url" alt="" [style.opacity]="overlay() / 100" />
+        @if (isGuideVisible()) {
+          <img [src]="previousPhotoUrl()" alt="" [style.opacity]="overlay() / 100" />
+        }
+        @if (countdown(); as seconds) {
+          <div class="countdown" role="timer">{{ seconds }}</div>
         }
       </div>
+      <label
+        >Temporizador
+        <select data-testid="timer" (change)="delay.set(+$any($event.target).value)">
+          @for (seconds of timerSeconds; track seconds) {
+            <option [value]="seconds" [selected]="seconds === delay()">
+              {{ seconds === 0 ? 'Sin temporizador' : seconds + ' segundos' }}
+            </option>
+          }
+        </select>
+      </label>
       @if (previousPhotoUrl()) {
+        <button type="button" class="quiet" (click)="isGuideVisible.set(!isGuideVisible())">
+          {{ isGuideVisible() ? 'Ocultar' : 'Mostrar' }} la foto anterior
+        </button>
+      }
+      @if (isGuideVisible()) {
         <label
           >Intensidad de la foto anterior
           <input
@@ -25,13 +54,17 @@ import { errorMessage } from '../../shared/error-message';
         </label>
       }
       <div class="actions">
-        <button type="button" (click)="capture(video)">Capturar</button>
+        @if (countdown()) {
+          <button type="button" (click)="stopCountdown()">Detener</button>
+        } @else {
+          <button #shutter type="button" (click)="shoot(video)">Capturar</button>
+        }
         <button type="button" class="secondary" (click)="switchCamera()">Cambiar de lente</button>
         <button type="button" class="quiet" (click)="stop()">Cancelar</button>
       </div>
     } @else {
       <div class="actions">
-        <button type="button" class="secondary" (click)="start()">Sacar una foto</button>
+        <button #opener type="button" class="secondary" (click)="start()">Sacar una foto</button>
         <label class="file"
           >Elegir una foto
           <input type="file" accept="image/*" (change)="choose($event)" />
@@ -48,6 +81,21 @@ import { errorMessage } from '../../shared/error-message';
       background: #000;
       border-radius: 12px;
       overflow: hidden;
+    }
+    .countdown {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      color: #fff;
+      font-size: 6rem;
+      font-weight: 700;
+      line-height: 1;
+      text-shadow: 0 2px 12px rgb(0 0 0 / 0.7);
+      pointer-events: none;
+    }
+    label:not(.file) {
+      margin-top: 12px;
     }
     video {
       display: block;
@@ -74,6 +122,13 @@ export class CameraCapture {
   private isDestroyed = false;
   protected readonly stream = signal<MediaStream | null>(null);
   protected readonly overlay = signal(35);
+  protected readonly isGuideVisible = signal(false);
+  protected readonly timerSeconds = TIMER_SECONDS;
+  protected readonly delay = signal(0);
+  protected readonly countdown = signal(0);
+  private timer?: ReturnType<typeof setInterval>;
+  private readonly opener = viewChild<ElementRef<HTMLElement>>('opener');
+  private readonly shutter = viewChild<ElementRef<HTMLElement>>('shutter');
   protected readonly error = signal('');
 
   constructor() {
@@ -81,6 +136,10 @@ export class CameraCapture {
       this.isDestroyed = true;
       this.stop();
     });
+  }
+
+  focus(): void {
+    (this.opener() ?? this.shutter())?.nativeElement.focus();
   }
 
   protected async start(): Promise<void> {
@@ -100,6 +159,7 @@ export class CameraCapture {
   }
 
   protected stop(): void {
+    this.stopCountdown();
     this.stream()
       ?.getTracks()
       .forEach((track) => track.stop());
@@ -112,7 +172,26 @@ export class CameraCapture {
     await this.start();
   }
 
-  protected async capture(video: HTMLVideoElement): Promise<void> {
+  protected shoot(video: HTMLVideoElement): void {
+    if (this.delay() === 0) {
+      void this.capture(video);
+      return;
+    }
+    this.countdown.set(this.delay());
+    this.timer = setInterval(() => {
+      this.countdown.update((seconds) => seconds - 1);
+      if (this.countdown() > 0) return;
+      this.stopCountdown();
+      void this.capture(video);
+    }, 1000);
+  }
+
+  protected stopCountdown(): void {
+    clearInterval(this.timer);
+    this.countdown.set(0);
+  }
+
+  private async capture(video: HTMLVideoElement): Promise<void> {
     if (!video.videoWidth) return;
     await this.emitPhoto(() => this.processor.captureFrame(video));
     this.stop();

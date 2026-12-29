@@ -48,7 +48,8 @@ export interface WeightGoal {
 export type NewWeightGoal = Omit<WeightGoal, 'id'>;
 export type NewWeightEntry = Omit<WeightEntry, 'id'>;
 export type NewTrainingSession = Omit<TrainingSession, 'id'>;
-export type NewCheckIn = Pick<CheckIn, 'takenOn' | 'note'> & { photo: Blob };
+export type CheckInDetails = Pick<CheckIn, 'takenOn' | 'note'>;
+export type NewCheckIn = CheckInDetails & { photo: Blob };
 
 export const WEIGHT_LIMITS_KG = { min: 20, max: 400 };
 export const HEIGHT_LIMITS_CM = { min: 120, max: 230 };

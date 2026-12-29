@@ -5,7 +5,7 @@ import { GoalStatus } from '../domain/weight-goal';
 @Component({
   selector: 'app-goal-message',
   template: `
-    <p role="status">
+    <p>
       <strong>{{ headline() }}</strong>
       <span class="muted">{{ detail() }}</span>
     </p>

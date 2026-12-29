@@ -106,15 +106,17 @@ const TOOLTIP_HALF_WIDTH = 56;
           <li><span class="key target"></span>Objetivo: {{ formatWeight(target.weightKg) }} kg</li>
         }
         @if (chart.range) {
-          <li><span class="key range"></span>Rango saludable</li>
+          <li><span class="key range"></span>{{ rangeLabel() }}</li>
         }
       </ul>
-      @if (active(); as point) {
-        <div class="tooltip" role="status" [style.left.px]="tooltipLeft()">
-          <strong>{{ formatWeight(point.entry.weightKg) }} kg</strong>
-          <span>{{ formatDate(point.entry.measuredOn) }}</span>
-        </div>
-      }
+      <div role="status">
+        @if (active(); as point) {
+          <div class="tooltip" [style.left.px]="tooltipLeft()">
+            <strong>{{ formatWeight(point.entry.weightKg) }} kg</strong>
+            <span>{{ formatDate(point.entry.measuredOn) }}</span>
+          </div>
+        }
+      </div>
     }
   `,
   styles: `
@@ -150,6 +152,7 @@ const TOOLTIP_HALF_WIDTH = 56;
     }
     path.achieved {
       stroke: var(--achieved);
+      stroke-width: 4;
     }
     .range {
       fill: var(--line);
@@ -185,7 +188,7 @@ const TOOLTIP_HALF_WIDTH = 56;
       width: 18px;
     }
     .key.achieved {
-      border-top: 3px solid var(--achieved);
+      border-top: 4px solid var(--achieved);
     }
     .key.target {
       border-top: 2px dashed var(--text-muted);
@@ -247,6 +250,12 @@ export class WeightChartView {
   protected readonly achievedLabel = computed(() => {
     const targets = this.stages().map(({ targetKg }) => `${formatWeight(targetKg)} kg`);
     return `${targets.length === 1 ? 'Objetivo logrado' : 'Objetivos logrados'}: ${targets.join(', ')}`;
+  });
+  protected readonly rangeLabel = computed(() => {
+    const range = this.range();
+    return range
+      ? `Rango saludable: ${formatWeight(range.minKg)} a ${formatWeight(range.maxKg)} kg`
+      : '';
   });
   protected readonly last = computed(() => this.chart()?.points.at(-1));
   protected readonly active = computed(() => {

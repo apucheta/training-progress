@@ -15,10 +15,11 @@ const KNOWN_ERRORS: { pattern: RegExp; message: string }[] = [
   },
 ];
 
-const describeError = (message: string): string =>
-  KNOWN_ERRORS.find(({ pattern }) => pattern.test(message))?.message ??
-  `No se pudo completar: ${message}`;
+const UNKNOWN_ERROR = 'No se pudo completar. Probar de nuevo.';
 
 export const throwOnError = ({ error }: { error: { message: string } | null }): void => {
-  if (error) throw new Error(describeError(error.message), { cause: error });
+  if (!error) return;
+  const known = KNOWN_ERRORS.find(({ pattern }) => pattern.test(error.message));
+  if (!known) console.error(error);
+  throw new Error(known?.message ?? UNKNOWN_ERROR, { cause: error });
 };

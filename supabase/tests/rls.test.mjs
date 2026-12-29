@@ -86,6 +86,7 @@ test('another user cannot read, change or delete the owner data', async () => {
   for (const table of ['profiles', 'weight_goals']) {
     assert.equal((await as(STRANGER, `select * from ${table}`)).rows.length, 0, table);
   }
+  assert.equal((await as(STRANGER, 'delete from weight_goals')).affectedRows, 0);
   assert.equal((await as(STRANGER, 'update profiles set height_cm = 180')).affectedRows, 0);
   for (const table of Object.keys(changes)) {
     assert.equal((await as(STRANGER, `select * from ${table}`)).rows.length, 0, table);
@@ -221,4 +222,10 @@ test('a goal needs a target different from the starting weight', async () => {
     ),
     CHECK_VIOLATION,
   );
+});
+
+test('the owner can remove a goal but not rewrite it', async () => {
+  await seedOwner();
+  await assert.rejects(as(OWNER, 'update weight_goals set target_kg = 70'), PERMISSION_DENIED);
+  assert.equal((await as(OWNER, 'delete from weight_goals')).affectedRows, 1);
 });

@@ -28,4 +28,8 @@ export class SupabaseWeightGoalRepository extends WeightGoalRepository {
         .insert({ started_on: startedOn, start_kg: startKg, target_kg: targetKg }),
     );
   }
+
+  async remove(ids: readonly string[]): Promise<void> {
+    throwOnError(await this.client.from('weight_goals').delete().in('id', ids));
+  }
 }

@@ -22,6 +22,7 @@ export const createMockWeightRepository = () => ({
 export const createMockWeightGoalRepository = () => ({
   list: vi.fn().mockResolvedValue([]),
   add: vi.fn().mockResolvedValue(undefined),
+  remove: vi.fn().mockResolvedValue(undefined),
 });
 
 export const createMockProfileRepository = () => ({
@@ -32,6 +33,7 @@ export const createMockProfileRepository = () => ({
 export const createMockCheckInRepository = () => ({
   list: vi.fn().mockResolvedValue(mockCheckIns),
   create: vi.fn().mockResolvedValue(undefined),
+  update: vi.fn().mockResolvedValue(undefined),
   remove: vi.fn().mockResolvedValue(undefined),
 });
 
@@ -47,5 +49,6 @@ export const createMockTrainingSessionRepository = () => ({
     },
   ]),
   add: vi.fn().mockResolvedValue(undefined),
+  update: vi.fn().mockResolvedValue(undefined),
   remove: vi.fn().mockResolvedValue(undefined),
 });

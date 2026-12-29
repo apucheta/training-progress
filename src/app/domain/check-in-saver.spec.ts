@@ -30,6 +30,20 @@ describe('CheckInSaver', () => {
     expect(checkIns.create).toHaveBeenCalledWith({ takenOn: '2027-01-04', note: 'Day one', photo });
   });
 
+  it('stores a photo without a weight', async () => {
+    await saver.save({ takenOn: '2027-01-04', weightKg: null, note: '', photo });
+    expect(weights.save).not.toHaveBeenCalled();
+    expect(checkIns.create).toHaveBeenCalledWith({ takenOn: '2027-01-04', note: '', photo });
+  });
+
+  it('updates a stored check-in and only writes a weight that was typed', async () => {
+    await saver.update('c1', { takenOn: '2027-01-05', weightKg: null, note: 'Guard' });
+    expect(weights.save).not.toHaveBeenCalled();
+    expect(checkIns.update).toHaveBeenCalledWith('c1', { takenOn: '2027-01-05', note: 'Guard' });
+    await saver.update('c1', { takenOn: '2027-01-05', weightKg: 81, note: 'Guard' });
+    expect(weights.save).toHaveBeenCalledWith({ measuredOn: '2027-01-05', weightKg: 81 });
+  });
+
   it('does not create the check-in when the weight cannot be stored', async () => {
     weights.save.mockRejectedValue(new Error('offline'));
     await expect(

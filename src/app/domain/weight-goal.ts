@@ -55,23 +55,46 @@ const isBeforeReplacement = (
   measuredOn < next.startedOn ||
   (measuredOn === next.startedOn && isReached(goal, next.startKg));
 
+const reachedEntry = (
+  goalsNewestFirst: readonly WeightGoal[],
+  index: number,
+  oldestEntries: readonly WeightEntry[],
+): WeightEntry | undefined => {
+  const goal = goalsNewestFirst[index];
+  const next: WeightGoal | undefined = goalsNewestFirst[index - 1];
+  return oldestEntries.find(
+    ({ measuredOn, weightKg }) =>
+      measuredOn >= goal.startedOn &&
+      isReached(goal, weightKg) &&
+      isBeforeReplacement(goal, next, measuredOn),
+  );
+};
+
+const oldestFirst = (entries: readonly WeightEntry[]): WeightEntry[] =>
+  [...entries].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn));
+
 export const achievedStages = (
   goalsNewestFirst: readonly WeightGoal[],
   entries: readonly WeightEntry[],
 ): AchievedStage[] => {
-  const oldestEntries = [...entries].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn));
+  const oldestEntries = oldestFirst(entries);
   return goalsNewestFirst
-    .flatMap((goal, index) => {
-      const next: WeightGoal | undefined = goalsNewestFirst[index - 1];
-      const reached = oldestEntries.find(
-        ({ measuredOn, weightKg }) =>
-          measuredOn >= goal.startedOn &&
-          isReached(goal, weightKg) &&
-          isBeforeReplacement(goal, next, measuredOn),
-      );
-      return reached ? [{ targetKg: goal.targetKg, achievedOn: reached.measuredOn }] : [];
+    .flatMap(({ targetKg }, index) => {
+      const reached = reachedEntry(goalsNewestFirst, index, oldestEntries);
+      return reached ? [{ targetKg, achievedOn: reached.measuredOn }] : [];
     })
     .reverse();
+};
+
+export const goalsSinceLastStage = (
+  goalsNewestFirst: readonly WeightGoal[],
+  entries: readonly WeightEntry[],
+): WeightGoal[] => {
+  const oldestEntries = oldestFirst(entries);
+  const lastStage = goalsNewestFirst.findIndex((_, index) =>
+    reachedEntry(goalsNewestFirst, index, oldestEntries),
+  );
+  return goalsNewestFirst.slice(0, lastStage === -1 ? undefined : lastStage);
 };
 
 export const goalStatus = (

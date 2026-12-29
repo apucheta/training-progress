@@ -13,9 +13,13 @@ describe('throwOnError', () => {
     );
   });
 
-  it('keeps the detail of any other error', () => {
-    expect(() => throwOnError({ error: { message: 'permission denied' } })).toThrow(
-      'No se pudo completar: permission denied',
+  it('hides the technical detail of any other error and keeps it as the cause', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = { message: 'permission denied' };
+    expect(() => throwOnError({ error })).toThrow(
+      expect.objectContaining({ message: 'No se pudo completar. Probar de nuevo.', cause: error }),
     );
+    expect(log).toHaveBeenCalledWith(error);
+    log.mockRestore();
   });
 });

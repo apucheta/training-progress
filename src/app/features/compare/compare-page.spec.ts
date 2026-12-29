@@ -54,6 +54,14 @@ describe('ComparePage', () => {
     expect(element.textContent).toContain('82,4 kg → 80,1 kg (-2,3 kg)');
   });
 
+  it('shows the only weight when the other photo has none', async () => {
+    const { element } = await render([
+      mockCheckIns[1],
+      { ...mockCheckIns[0], takenOn: '2026-12-01' },
+    ]);
+    expect(element.textContent).toContain('Ahora: 80,1 kg');
+  });
+
   it('changes the photo when another date is chosen', async () => {
     const { fixture, element } = await renderVisible();
     const before = element.querySelector('select')!;
@@ -91,6 +99,22 @@ describe('ComparePage', () => {
     await choose('Horizontal');
     expect(pressed()).toEqual(['Horizontal']);
     expect(clip()).toMatch(/^inset\(0(px)? 70% 0(px)? 0(px)?\)$/);
+  });
+
+  it('labels each half while it is visible', async () => {
+    const { fixture, element } = await renderVisible();
+    const labels = () => [...element.querySelectorAll('.tag')].map((tag) => tag.textContent);
+    const move = async (value: string) => {
+      const slider = element.querySelector<HTMLInputElement>('input[type=range]')!;
+      slider.value = value;
+      slider.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    expect(labels()).toEqual(['Antes', 'Ahora']);
+    await move('0');
+    expect(labels()).toEqual(['Ahora']);
+    await move('100');
+    expect(labels()).toEqual(['Antes']);
   });
 
   it('asks for a second check-in when there is only one', async () => {

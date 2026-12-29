@@ -1,5 +1,4 @@
 import {
-  afterNextRender,
   Component,
   computed,
   ElementRef,
@@ -15,10 +14,11 @@ import { RouterLink } from '@angular/router';
 import { formatWeight } from '../../domain/format-weight';
 import { today } from '../../domain/local-date';
 import { WeightRange } from '../../domain/models';
-import { WeightGoalRepository } from '../../domain/repositories';
-import { nearestHealthyWeight, roundWeight } from '../../domain/weight-goal';
+import { WeightGoalRepository, WeightRepository } from '../../domain/repositories';
+import { goalsSinceLastStage, nearestHealthyWeight, roundWeight } from '../../domain/weight-goal';
 import { errorMessage } from '../../shared/error-message';
 import { FieldError } from '../../shared/field-error';
+import { focusFirstError, focusOnOpen } from '../../shared/focus';
 import { weightLimits } from '../../shared/weight-rules';
 
 @Component({
@@ -55,25 +55,28 @@ import { weightLimits } from '../../shared/weight-rules';
           Usar el peso sugerido: {{ formatWeight(suggestion) }} kg
         </button>
       }
-      @if (isOutsideRange()) {
-        <p class="muted" role="status">Ese peso queda fuera de tu rango saludable.</p>
-      }
+      <p class="muted" role="status">{{ rangeWarning() }}</p>
       @if (error(); as message) {
         <p class="error" role="alert">{{ message }}</p>
       }
       <div class="actions">
-        <button type="submit" [disabled]="goalForm().submitting()">Guardar objetivo</button>
-        <button type="button" class="quiet" (click)="cancelled.emit()">Cancelar</button>
+        <button type="submit" [disabled]="isBusy()">
+          {{ goalForm().submitting() ? 'Guardando…' : 'Guardar objetivo' }}
+        </button>
+        <button type="button" class="quiet" [disabled]="isBusy()" (click)="cancelled.emit()">
+          Cancelar
+        </button>
+        @if (activeTargetKg() !== null) {
+          <button type="button" class="quiet" [disabled]="isBusy()" (click)="remove()">
+            {{ isRemoving() ? 'Quitando…' : 'Quitar objetivo' }}
+          </button>
+        }
       </div>
     </form>
   `,
   styles: `
-    h2,
     p {
       margin: 0;
-    }
-    h2 {
-      scroll-margin-top: 80px;
     }
   `,
 })
@@ -86,12 +89,11 @@ export class GoalForm {
   readonly cancelled = output<void>();
 
   private readonly goals = inject(WeightGoalRepository);
+  private readonly weights = inject(WeightRepository);
   protected readonly error = signal('');
   protected readonly formatWeight = formatWeight;
 
-  private readonly value = linkedSignal(() => ({
-    targetKg: this.activeTargetKg() ?? this.proposedKg(),
-  }));
+  private readonly value = linkedSignal(() => ({ targetKg: this.activeTargetKg() }));
 
   protected readonly goalForm = form(
     this.value,
@@ -106,38 +108,59 @@ export class GoalForm {
           : undefined;
       });
     },
-    { submission: { action: () => this.save() } },
+    { submission: { action: () => this.save(), onInvalid: focusFirstError } },
   );
+  protected readonly isRemoving = signal(false);
+  protected readonly isBusy = computed(() => this.isRemoving() || this.goalForm().submitting());
 
   protected readonly suggestion = computed(() => {
     const range = this.range();
     const suggestion = range && nearestHealthyWeight(this.currentKg(), range);
-    return suggestion === this.value().targetKg ? null : suggestion;
+    return suggestion === this.value().targetKg || suggestion === this.proposedKg()
+      ? null
+      : suggestion;
   });
-  protected readonly isOutsideRange = computed(() => {
+  protected readonly rangeWarning = computed(() => {
     const range = this.range();
     const target = this.goalForm.targetKg;
     const targetKg = target().value();
-    return (
+    const isOutside =
       range !== null &&
       targetKg !== null &&
       target().valid() &&
-      nearestHealthyWeight(targetKg, range) !== null
-    );
+      nearestHealthyWeight(targetKg, range) !== null;
+    return isOutside ? 'Ese peso queda fuera de tu rango saludable.' : '';
   });
 
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
   constructor() {
-    afterNextRender(() => {
-      const title = this.title().nativeElement;
-      title.focus({ preventScroll: true });
-      title.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-    });
+    focusOnOpen(this.title);
   }
 
   protected useSuggestion(targetKg: number): void {
     this.goalForm.targetKg().value.set(targetKg);
+  }
+
+  protected async remove(): Promise<void> {
+    if (
+      !confirm(
+        `¿Quitar el objetivo de ${formatWeight(this.activeTargetKg()!)} kg? Las etapas logradas se conservan.`,
+      )
+    )
+      return;
+    this.error.set('');
+    this.isRemoving.set(true);
+    try {
+      const [goals, entries] = await Promise.all([this.goals.list(), this.weights.list()]);
+      const ids = goalsSinceLastStage(goals, entries).map(({ id }) => id);
+      if (ids.length > 0) await this.goals.remove(ids);
+      this.saved.emit();
+    } catch (cause) {
+      this.error.set(errorMessage(cause));
+    } finally {
+      this.isRemoving.set(false);
+    }
   }
 
   private async save(): Promise<void> {

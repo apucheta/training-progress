@@ -9,28 +9,33 @@ import {
 } from '../../domain/progress-timeline';
 import { EyeToggle } from '../../shared/eye-toggle';
 import { listResource } from '../../shared/list-resource';
+import { LoadError } from '../../shared/load-error';
+
+const LABEL_MARGIN = 20;
 
 @Component({
   selector: 'app-compare-page',
-  imports: [EyeToggle, RouterLink],
+  imports: [EyeToggle, LoadError, RouterLink],
   template: `
-    <button type="button" class="quiet" routerLink="/check-ins">Volver a Fotos</button>
-    <h1>Antes y ahora</h1>
+    <div class="title">
+      <h1>Antes y ahora</h1>
+      <button type="button" class="quiet" routerLink="/check-ins">Volver a Fotos</button>
+    </div>
     @if (checkIns().length === 0 && loadError(); as message) {
-      <p class="error" role="alert">{{ message }}</p>
+      <app-load-error [message]="message" (retry)="timeline.refresh()" />
     } @else if (checkIns().length === 0 && timeline.isLoading()) {
       <p class="muted">Cargando…</p>
     } @else if (checkIns().length < 2) {
       <p class="muted">Para comparar hacen falta al menos dos fotos.</p>
     } @else {
       <section class="card">
-        <div class="inline">
+        <div class="dates">
           <label
             >Antes
             <select (change)="beforeId.set($any($event.target).value)">
               @for (checkIn of checkIns(); track checkIn.id) {
                 <option [value]="checkIn.id" [selected]="checkIn.id === beforeId()">
-                  {{ describe(checkIn) }}
+                  {{ formatDate(checkIn.takenOn) }}
                 </option>
               }
             </select>
@@ -40,7 +45,7 @@ import { listResource } from '../../shared/list-resource';
             <select (change)="afterId.set($any($event.target).value)">
               @for (checkIn of checkIns(); track checkIn.id) {
                 <option [value]="checkIn.id" [selected]="checkIn.id === afterId()">
-                  {{ describe(checkIn) }}
+                  {{ formatDate(checkIn.takenOn) }}
                 </option>
               }
             </select>
@@ -76,6 +81,12 @@ import { listResource } from '../../shared/list-resource';
                   [style.clip-path]="clipPath()"
                 />
                 <div class="divider"></div>
+                @if (position() > labelMargin) {
+                  <span class="tag before-tag" aria-hidden="true">Antes</span>
+                }
+                @if (position() < 100 - labelMargin) {
+                  <span class="tag after-tag" aria-hidden="true">Ahora</span>
+                }
                 <input
                   type="range"
                   min="0"
@@ -96,11 +107,26 @@ import { listResource } from '../../shared/list-resource';
     }
   `,
   styles: `
+    .title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0;
+    }
+    .dates {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
     .stage {
       position: relative;
-      margin-top: 16px;
+      width: min(100%, max(200px, (100dvh - 400px) * 3 / 4));
+      margin-top: 12px;
       aspect-ratio: 3 / 4;
-      max-height: 75vh;
       margin-inline: auto;
       overflow: hidden;
       border-radius: 12px;
@@ -115,6 +141,25 @@ import { listResource } from '../../shared/list-resource';
     }
     .before {
       background: #000;
+    }
+    .tag {
+      position: absolute;
+      top: 60px;
+      padding: 4px 10px;
+      color: #fff;
+      background: rgb(0 0 0 / 0.55);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      pointer-events: none;
+    }
+    .before-tag {
+      left: 12px;
+    }
+    .after-tag {
+      right: 12px;
+    }
+    .vertical .after-tag {
+      inset: auto auto 12px 12px;
     }
     .divider {
       position: absolute;
@@ -147,7 +192,7 @@ import { listResource } from '../../shared/list-resource';
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-top: 16px;
+      margin-top: 12px;
     }
     .modes [aria-pressed='true'] {
       border-color: var(--accent);
@@ -175,6 +220,7 @@ export class ComparePage {
     this.checkIns().find(({ id }) => id === this.afterId()),
   );
   protected readonly position = signal(50);
+  protected readonly labelMargin = LABEL_MARGIN;
   protected readonly isVertical = signal(false);
   protected readonly isVisible = signal(false);
   protected readonly clipPath = computed(() => {
@@ -186,7 +232,9 @@ export class ComparePage {
   protected readonly weightChange = computed(() => {
     const before = this.before()?.weightKg ?? null;
     const after = this.after()?.weightKg ?? null;
-    if (before === null || after === null) return '';
+    if (before === null && after === null) return '';
+    if (before === null) return `Ahora: ${formatWeight(after!)} kg`;
+    if (after === null) return `Antes: ${formatWeight(before)} kg`;
     return `${formatWeight(before)} kg → ${formatWeight(after)} kg (${formatWeightChange(after - before)} kg)`;
   });
 
@@ -196,10 +244,5 @@ export class ComparePage {
       computation: (checkIns, previous) =>
         checkIns.find(({ id }) => id === previous?.value)?.id ?? byDefault(checkIns)?.id,
     });
-  }
-
-  protected describe(checkIn: TimelineCheckIn): string {
-    const date = formatLocalDate(checkIn.takenOn);
-    return checkIn.weightKg === null ? date : `${date} · ${formatWeight(checkIn.weightKg)} kg`;
   }
 }

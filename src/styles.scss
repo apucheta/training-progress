@@ -5,6 +5,7 @@
   --text: light-dark(#1c1b1a, #f0efee);
   --text-muted: light-dark(#66625f, #a5a19e);
   --line: light-dark(#e3e0dd, #35343a);
+  --control-line: light-dark(#8a8581, #77747c);
   --accent: light-dark(#c8372d, #e5605a);
   --on-accent: light-dark(#ffffff, #1c1c1f);
   --achieved: light-dark(#1a7f37, #3fb950);
@@ -13,6 +14,9 @@
   line-height: 1.5;
 }
 
+html {
+  scroll-padding-top: 72px;
+}
 * {
   box-sizing: border-box;
 }
@@ -29,11 +33,24 @@ h2 {
   font-size: 1.1rem;
   margin: 24px 0 8px;
 }
+form h2 {
+  margin: 0;
+}
 .muted {
   color: var(--text-muted);
 }
 .error {
   color: var(--danger);
+}
+.saved {
+  color: var(--achieved);
+  font-weight: 600;
+}
+p[role='status'] {
+  margin: 8px 0 0;
+}
+p[role='status']:empty {
+  margin: 0;
 }
 .card {
   background: var(--surface);
@@ -54,7 +71,7 @@ form.card:not(.inline) {
   align-items: start;
 }
 .inline > button {
-  margin-top: 24px;
+  margin-top: calc(0.875rem * 1.5 + 4px);
 }
 label {
   display: grid;
@@ -79,7 +96,12 @@ textarea {
   padding: 8px 12px;
   color: var(--text);
   background: var(--page);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
+}
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 input[type='range'] {
   width: 100%;
@@ -103,7 +125,7 @@ button.secondary,
 .file {
   background: var(--surface);
   color: var(--text);
-  border-color: var(--line);
+  border-color: var(--control-line);
 }
 button.quiet {
   background: none;

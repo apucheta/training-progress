@@ -9,13 +9,13 @@ interface DateField {
   dirty: Signal<boolean>;
 }
 
-export const followToday = (field: () => DateField): void => {
+export const followToday = (field: () => DateField, isActive = () => true): void => {
   let lastToday = today();
   const update = () => {
     const current = today();
     if (current === lastToday) return;
     const { value, dirty } = field();
-    if (!dirty() && value() === lastToday) value.set(current);
+    if (isActive() && !dirty() && value() === lastToday) value.set(current);
     lastToday = current;
   };
   onResume(update);

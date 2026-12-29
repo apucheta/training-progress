@@ -3,7 +3,6 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AppIcon, iconUrl } from './core/app-icon';
 import { isBackendConfigured } from './data/backend';
 import { AuthGateway } from './domain/repositories';
-import { errorMessage } from './shared/error-message';
 
 @Component({
   selector: 'app-root',
@@ -17,7 +16,6 @@ import { errorMessage } from './shared/error-message';
           <a routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page"
             >Ajustes</a
           >
-          <button type="button" class="quiet" (click)="signOut()">Salir</button>
         </header>
         <nav aria-label="Principal">
           <a
@@ -36,9 +34,6 @@ import { errorMessage } from './shared/error-message';
         </nav>
       }
       <main>
-        @if (error(); as message) {
-          <p class="error" role="alert">{{ message }}</p>
-        }
         @if (!isReady()) {
           <p class="muted">Conectando…</p>
         }
@@ -78,7 +73,7 @@ import { errorMessage } from './shared/error-message';
     nav {
       display: flex;
       gap: 4px;
-      padding: 0 12px;
+      padding: 0 16px;
       border-bottom: 1px solid var(--line);
       position: sticky;
       top: 0;
@@ -117,7 +112,6 @@ export class App {
   private readonly appIcon = inject(AppIcon);
   protected readonly icon = computed(() => iconUrl(this.appIcon.current()));
   protected readonly user = computed(() => this.auth?.user() ?? null);
-  protected readonly error = signal('');
   protected readonly isReady = signal(false);
   private wasSignedIn = false;
 
@@ -128,14 +122,5 @@ export class App {
       if (this.wasSignedIn && !isSignedIn) void this.router.navigateByUrl('/login');
       this.wasSignedIn = isSignedIn;
     });
-  }
-
-  protected async signOut(): Promise<void> {
-    this.error.set('');
-    try {
-      await this.auth?.signOut();
-    } catch (cause) {
-      this.error.set(errorMessage(cause));
-    }
   }
 }

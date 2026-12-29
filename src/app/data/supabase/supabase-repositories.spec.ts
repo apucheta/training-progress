@@ -9,6 +9,9 @@ import { SupabaseTrainingSessionRepository } from './supabase-training-session.r
 import { SupabaseWeightGoalRepository } from './supabase-weight-goal.repository';
 import { SupabaseWeightRepository } from './supabase-weight.repository';
 
+beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}));
+afterEach(() => vi.restoreAllMocks());
+
 const setup = (reply: (request: RecordedRequest) => MockReply) => {
   const { client, requests } = createMockSupabase(reply);
   TestBed.configureTestingModule({
@@ -46,9 +49,9 @@ describe('SupabaseWeightRepository', () => {
 
   it('reports backend errors', async () => {
     setup(() => ({ status: 403, body: { message: 'permission denied', code: '42501' } }));
-    await expect(TestBed.inject(SupabaseWeightRepository).list()).rejects.toThrow(
-      'permission denied',
-    );
+    await expect(TestBed.inject(SupabaseWeightRepository).list()).rejects.toMatchObject({
+      cause: { message: 'permission denied' },
+    });
   });
 
   it('deletes only the requested entry', async () => {
@@ -121,7 +124,7 @@ describe('SupabaseCheckInRepository', () => {
     });
     await expect(
       TestBed.inject(SupabaseCheckInRepository).create({ takenOn: '2027-01-04', note: '', photo }),
-    ).rejects.toThrow('invalid check-in');
+    ).rejects.toMatchObject({ cause: { message: 'invalid check-in' } });
     const uploaded = requests[0].path.replace('/storage/v1/object/progress-photos/', '');
     expect(requests.at(-1)).toMatchObject({ method: 'DELETE', body: { prefixes: [uploaded] } });
   });
@@ -149,8 +152,57 @@ describe('SupabaseCheckInRepository', () => {
     );
     await expect(
       TestBed.inject(SupabaseCheckInRepository).create({ takenOn: '2027-01-04', note: '', photo }),
-    ).rejects.toThrow('offline');
+    ).rejects.toMatchObject({ cause: { message: 'offline' } });
     expect(requests.some(({ method }) => method === 'DELETE')).toBe(false);
+  });
+});
+
+describe('changes to stored records', () => {
+  const setupUpdate = () => setup(() => ({ status: 204 }));
+
+  it('updates the date and note of one check-in without touching its photo', async () => {
+    const requests = setupUpdate();
+    await TestBed.inject(SupabaseCheckInRepository).update('c1', {
+      takenOn: '2027-01-05',
+      note: 'Guard',
+    });
+    expect(requests.length).toBe(1);
+    expect(requests[0]).toMatchObject({
+      method: 'PATCH',
+      path: '/rest/v1/check_ins',
+      body: { taken_on: '2027-01-05', note: 'Guard' },
+    });
+    expect(requests[0].query.get('id')).toBe('eq.c1');
+  });
+
+  it('updates one training session', async () => {
+    const requests = setupUpdate();
+    await TestBed.inject(SupabaseTrainingSessionRepository).update('t1', {
+      trainedOn: '2027-01-05',
+      activity: 'Correr',
+      durationMinutes: 45,
+      feeling: 3,
+      note: '',
+    });
+    expect(requests[0]).toMatchObject({
+      method: 'PATCH',
+      path: '/rest/v1/training_sessions',
+      body: {
+        trained_on: '2027-01-05',
+        activity: 'Correr',
+        duration_minutes: 45,
+        feeling: 3,
+        note: '',
+      },
+    });
+    expect(requests[0].query.get('id')).toBe('eq.t1');
+  });
+
+  it('removes only the requested goals', async () => {
+    const requests = setupUpdate();
+    await TestBed.inject(SupabaseWeightGoalRepository).remove(['g3', 'g2']);
+    expect(requests[0].method).toBe('DELETE');
+    expect(requests[0].query.get('id')).toBe('in.(g3,g2)');
   });
 });
 

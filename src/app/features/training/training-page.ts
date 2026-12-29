@@ -9,7 +9,7 @@ import {
   required,
   validate,
 } from '@angular/forms/signals';
-import { formatLocalDate, today } from '../../domain/local-date';
+import { formatLocalDate, formatMonth, today } from '../../domain/local-date';
 import {
   ACTIVITY_MAX_LENGTH,
   DURATION_LIMITS_MINUTES,
@@ -18,10 +18,13 @@ import {
   TrainingSession,
 } from '../../domain/models';
 import { TrainingSessionRepository } from '../../domain/repositories';
+import { sessionsByMonth, TrainingMonth } from '../../domain/training-log';
 import { pastOrToday } from '../../shared/date-rules';
 import { errorMessage } from '../../shared/error-message';
+import { focusAfterRender, focusFirstError } from '../../shared/focus';
 import { followToday } from '../../shared/follow-today';
 import { listResource } from '../../shared/list-resource';
+import { LoadError } from '../../shared/load-error';
 import { FieldError } from '../../shared/field-error';
 
 const FEELINGS: { value: Feeling; label: string }[] = [
@@ -39,19 +42,28 @@ const emptyForm = (activity = '') => ({
   activity,
   otherActivity: '',
   durationMinutes: 60 as number | null,
-  feeling: '4',
+  feeling: '',
   note: '',
 });
 
 @Component({
   selector: 'app-training-page',
-  imports: [FieldError, FormField, FormRoot],
+  imports: [FieldError, FormField, FormRoot, LoadError],
   template: `
     <h1>Entrenamientos</h1>
-    @if (error() || loadError(); as message) {
+    @if (error(); as message) {
       <p class="error" role="alert">{{ message }}</p>
     }
-    <form class="card" [formRoot]="sessionForm">
+    <form
+      class="card"
+      [attr.aria-label]="editing() ? null : 'Registrar entrenamiento'"
+      [attr.aria-labelledby]="editing() ? 'edit-title' : null"
+      [formRoot]="sessionForm"
+      (input)="savedMessage.set('')"
+    >
+      @if (editing()) {
+        <h2 id="edit-title" tabindex="-1">Editar entrenamiento</h2>
+      }
       <div class="inline">
         <div>
           <label
@@ -87,54 +99,161 @@ const emptyForm = (activity = '') => ({
           /></label>
           <app-field-error [field]="sessionForm.durationMinutes" />
         </div>
-        <label
-          >El entrenamiento fue
-          <select data-testid="feeling" [formField]="sessionForm.feeling">
-            @for (feeling of feelings; track feeling.value) {
-              <option [value]="feeling.value">{{ feeling.label }}</option>
-            }
-          </select>
-        </label>
       </div>
+      <fieldset>
+        <legend>El entrenamiento fue</legend>
+        <div class="chips">
+          @for (feeling of feelings; track feeling.value) {
+            <label>
+              <input
+                type="radio"
+                [value]="feeling.value.toString()"
+                [formField]="sessionForm.feeling"
+              />
+              {{ feeling.label }}
+            </label>
+          }
+        </div>
+        <app-field-error [field]="sessionForm.feeling" />
+      </fieldset>
       <label>Nota <textarea rows="2" [formField]="sessionForm.note"></textarea></label>
       <app-field-error [field]="sessionForm.note" />
-      <button type="submit" [disabled]="sessionForm().submitting()">Guardar entrenamiento</button>
+      <div class="actions">
+        <button type="submit" [disabled]="sessionForm().submitting()">{{ submitLabel() }}</button>
+        @if (editing()) {
+          <button
+            type="button"
+            class="quiet"
+            [disabled]="sessionForm().submitting()"
+            (click)="cancelEdition()"
+          >
+            Cancelar
+          </button>
+        }
+      </div>
+      <p class="saved" role="status">{{ savedMessage() }}</p>
     </form>
 
-    @if (sessions().length > 0) {
-      <h2>{{ monthSummary() }}</h2>
-      <ul>
-        @for (session of sessions(); track session.id) {
-          <li class="card">
-            <div>
-              <strong>{{ session.activity }}</strong>
-              <span class="muted">
-                {{ formatDate(session.trainedOn) }} · {{ session.durationMinutes }} min ·
-                {{ feelingLabel(session.feeling) }}</span
-              >
-              @if (session.note) {
-                <p>{{ session.note }}</p>
-              }
-            </div>
-            <button
-              type="button"
-              class="quiet"
-              [attr.aria-label]="'Borrar ' + describe(session)"
-              (click)="remove(session)"
-            >
-              Borrar
-            </button>
-          </li>
-        }
-      </ul>
-    } @else if (log.isLoading()) {
-      <p class="muted">Cargando…</p>
-    } @else if (!loadError()) {
-      <p class="muted">Los entrenamientos guardados aparecen en este lugar.</p>
+    @if (loadError(); as message) {
+      <app-load-error [message]="message" (retry)="log.refresh()" />
+    }
+    @for (group of months(); track group.month) {
+      <section class="month">
+        <h2>{{ formatMonth(group.month) }}</h2>
+        <p class="muted total">{{ describeTotal(group) }}</p>
+        <ul>
+          @for (session of group.sessions; track session.id) {
+            <li class="card">
+              <div>
+                <strong>{{ session.activity }}</strong>
+                <span class="muted">
+                  {{ formatDate(session.trainedOn) }} · {{ session.durationMinutes }} min ·
+                  {{ feelingLabel(session.feeling) }}</span
+                >
+                @if (session.note) {
+                  <p>{{ session.note }}</p>
+                }
+              </div>
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="quiet"
+                  [attr.data-edit]="session.id"
+                  [attr.aria-label]="'Editar ' + describe(session)"
+                  [disabled]="isBusy()"
+                  (click)="edit(session)"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="quiet"
+                  [attr.aria-label]="'Borrar ' + describe(session)"
+                  [disabled]="isBusy()"
+                  (click)="remove(session)"
+                >
+                  {{ removingId() === session.id ? 'Borrando…' : 'Borrar' }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      @if (log.isLoading()) {
+        <p class="muted">Cargando…</p>
+      } @else if (!loadError()) {
+        <section class="card">
+          <h2>Todavia no hay entrenamientos</h2>
+          <p>
+            Despues de cada clase alcanza con anotar la actividad, los minutos y como fue. Cada mes
+            muestra su total.
+          </p>
+        </section>
+      }
     }
   `,
   styles: `
+    fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    legend {
+      padding: 0;
+      margin-bottom: 4px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chips label {
+      position: relative;
+      align-content: center;
+      min-height: 44px;
+      padding: 8px 14px;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--page);
+      border: 1px solid var(--control-line);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .chips label:has(:checked) {
+      font-weight: 600;
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .chips label:has([aria-invalid='true']) {
+      border-color: var(--danger);
+    }
+    .chips label:has(:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .chips input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .card h2 {
+      margin-top: 0;
+    }
+    .total {
+      margin: 0;
+    }
+    .row-actions {
+      display: flex;
+      gap: 12px;
+    }
     ul {
+      margin: 8px 0 0;
       padding: 0;
       list-style: none;
     }
@@ -159,6 +278,15 @@ export class TrainingPage {
   protected readonly error = signal('');
   protected readonly feelings = FEELINGS;
   protected readonly formatDate = formatLocalDate;
+  protected readonly formatMonth = formatMonth;
+  protected readonly editing = signal<TrainingSession | null>(null);
+  protected readonly removingId = signal('');
+  protected readonly isBusy = computed(
+    () => this.editing() !== null || this.removingId() !== '' || this.sessionForm().submitting(),
+  );
+  protected readonly savedMessage = signal('');
+  private readonly focus = focusAfterRender();
+  private draft = emptyForm();
 
   protected readonly sessionForm = form(
     signal(emptyForm()),
@@ -176,18 +304,18 @@ export class TrainingPage {
       required(path.durationMinutes, { message: 'Faltan los minutos' });
       min(path.durationMinutes, shortest, { message: `No puede ser menor que ${shortest} minuto` });
       max(path.durationMinutes, longest, { message: `No puede ser mayor que ${longest} minutos` });
+      required(path.feeling, { message: 'Falta elegir como fue' });
       maxLength(path.note, NOTE_MAX_LENGTH, {
         message: `No puede superar los ${NOTE_MAX_LENGTH} caracteres`,
       });
     },
-    { submission: { action: () => this.save() } },
+    { submission: { action: () => this.save(), onInvalid: focusFirstError } },
   );
 
-  protected readonly monthSummary = computed(() => {
-    const month = today().slice(0, 7);
-    const current = this.sessions().filter(({ trainedOn }) => trainedOn.startsWith(month));
-    const minutes = current.reduce((total, { durationMinutes }) => total + durationMinutes, 0);
-    return `Este mes: ${current.length} ${current.length === 1 ? 'entrenamiento' : 'entrenamientos'}, ${minutes} min`;
+  protected readonly months = computed(() => sessionsByMonth(this.sessions()));
+  protected readonly submitLabel = computed(() => {
+    if (this.sessionForm().submitting()) return 'Guardando…';
+    return this.editing() ? 'Guardar cambios' : 'Guardar entrenamiento';
   });
 
   protected readonly otherActivity = OTHER_ACTIVITY;
@@ -203,7 +331,7 @@ export class TrainingPage {
   });
 
   constructor() {
-    followToday(this.sessionForm.trainedOn);
+    followToday(this.sessionForm.trainedOn, () => !this.editing());
     effect(() => {
       if (this.log.isLoading()) return;
       const { value, dirty } = this.sessionForm.activity();
@@ -219,24 +347,59 @@ export class TrainingPage {
     return FEELINGS[feeling - 1].label;
   }
 
+  protected describeTotal({ sessions, minutes }: TrainingMonth): string {
+    return `${sessions.length} ${sessions.length === 1 ? 'entrenamiento' : 'entrenamientos'}, ${minutes} min`;
+  }
+
+  protected edit(session: TrainingSession): void {
+    const { trainedOn, activity, durationMinutes, feeling, note } = session;
+    this.savedMessage.set('');
+    this.draft = this.sessionForm().value();
+    this.editing.set(session);
+    this.sessionForm().reset({
+      trainedOn,
+      activity,
+      otherActivity: '',
+      durationMinutes,
+      feeling: String(feeling),
+      note,
+    });
+    this.focus('#edit-title');
+  }
+
+  protected cancelEdition(): void {
+    this.focus(`[data-edit="${this.editing()!.id}"]`);
+    this.sessionForm().reset(this.draft);
+    this.editing.set(null);
+  }
+
   private async save(): Promise<void> {
     const { trainedOn, durationMinutes, feeling, note, ...typed } = this.sessionForm().value();
     const activity = this.isOtherActivity() ? typed.otherActivity.trim() : typed.activity;
+    const session = {
+      trainedOn,
+      activity,
+      durationMinutes: Math.round(durationMinutes!),
+      feeling: Number(feeling) as Feeling,
+      note: note.trim(),
+    };
     await this.run(async () => {
-      await this.repository.add({
-        trainedOn,
-        activity,
-        durationMinutes: Math.round(durationMinutes!),
-        feeling: Number(feeling) as Feeling,
-        note: note.trim(),
-      });
-      this.sessionForm().reset(emptyForm(activity));
+      const editing = this.editing();
+      if (editing) await this.repository.update(editing.id, session);
+      else await this.repository.add(session);
+      this.sessionForm().reset(editing ? this.draft : emptyForm(activity));
+      this.savedMessage.set(`Guardado: ${activity}, ${formatLocalDate(trainedOn)}.`);
+      this.editing.set(null);
+      if (editing) this.focus('[type=submit]');
     });
   }
 
   protected async remove(session: TrainingSession): Promise<void> {
     if (!confirm(`¿Borrar ${this.describe(session)}?`)) return;
+    this.savedMessage.set('');
+    this.removingId.set(session.id);
     await this.run(() => this.repository.remove(session.id));
+    this.removingId.set('');
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

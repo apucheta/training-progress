@@ -11,9 +11,12 @@ export const typeInto = (
   control.dispatchEvent(new Event('change', { bubbles: true }));
 };
 
-export const submitForm = async (fixture: ComponentFixture<unknown>): Promise<void> => {
+export const submitForm = async (
+  fixture: ComponentFixture<unknown>,
+  selector = 'form',
+): Promise<void> => {
   (fixture.nativeElement as HTMLElement)
-    .querySelector('form')!
+    .querySelector(selector)!
     .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   await fixture.whenStable();
 };
