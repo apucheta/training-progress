@@ -22,13 +22,18 @@ Demo data lives in memory and is lost on reload.
 
 ## Deploy to Cloudflare Pages
 
-| Setting | Value |
-|---|---|
-| Build command | `npm run build` |
-| Output directory | `dist/boxing-progress/browser` |
-| Environment variable | `NODE_VERSION` = `24` |
+The live site is <https://boxing-progress.pages.dev>. Every push to `main` runs `.github/workflows/deploy.yml`, which installs, runs the checks below, builds and publishes. If any step fails, nothing is published and the current version stays online. Pull requests run the same steps without publishing, and a push that only changes Markdown files does not start it.
 
-The live site is <https://boxing-progress.pages.dev>. It was published by direct upload, so the settings above only apply if a Git repository is connected later. To publish a new version, run `npm run build`, open the `boxing-progress` project in Cloudflare Pages, create a new deployment and upload the contents of `dist/boxing-progress/browser`.
+It needs two repository secrets, in **Settings > Secrets and variables > Actions**:
+
+| Secret                  | Value                                                                       |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | A custom token with only the `Account > Cloudflare Pages > Edit` permission |
+| `CLOUDFLARE_ACCOUNT_ID` | The ID of the Cloudflare account that owns the project                      |
+
+Migrations are not automatic: when a version adds a file to `supabase/migrations`, run it in Supabase before pushing to `main`.
+
+To publish by hand, run `npm run build`, open the `boxing-progress` project in Cloudflare Pages, create a new deployment and upload the contents of `dist/boxing-progress/browser`. To go back to an earlier version, use **Rollback** in the project's deployments. Re-running an old `main` run in GitHub publishes that older version again.
 
 On Android, open the site in Chrome and choose **Add to home screen** or **Install app**. The camera and installation need HTTPS, which Pages provides.
 
