@@ -7,11 +7,12 @@ import {
   ProgressTimeline,
   TimelineCheckIn,
 } from '../../domain/progress-timeline';
+import { EyeToggle } from '../../shared/eye-toggle';
 import { listResource } from '../../shared/list-resource';
 
 @Component({
   selector: 'app-compare-page',
-  imports: [RouterLink],
+  imports: [EyeToggle, RouterLink],
   template: `
     <button type="button" class="quiet" routerLink="/check-ins">Volver a Fotos</button>
     <h1>Antes y ahora</h1>
@@ -66,22 +67,25 @@ import { listResource } from '../../shared/list-resource';
               </button>
             </div>
             <div class="stage" [class.vertical]="isVertical()" [style.--position.%]="position()">
-              <img [src]="after.photoUrl" [alt]="'Ahora, ' + formatDate(after.takenOn)" />
-              <img
-                class="before"
-                [src]="before.photoUrl"
-                [alt]="'Antes, ' + formatDate(before.takenOn)"
-                [style.clip-path]="clipPath()"
-              />
-              <div class="divider"></div>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                aria-label="Mostrar la foto de antes"
-                [value]="position()"
-                (input)="position.set(+$any($event.target).value)"
-              />
+              @if (isVisible()) {
+                <img [src]="after.photoUrl" [alt]="'Ahora, ' + formatDate(after.takenOn)" />
+                <img
+                  class="before"
+                  [src]="before.photoUrl"
+                  [alt]="'Antes, ' + formatDate(before.takenOn)"
+                  [style.clip-path]="clipPath()"
+                />
+                <div class="divider"></div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  aria-label="Mostrar la foto de antes"
+                  [value]="position()"
+                  (input)="position.set(+$any($event.target).value)"
+                />
+              }
+              <app-eye-toggle label="las fotos" [(isVisible)]="isVisible" />
             </div>
             @if (weightChange(); as change) {
               <p class="muted">{{ change }}</p>
@@ -172,6 +176,7 @@ export class ComparePage {
   );
   protected readonly position = signal(50);
   protected readonly isVertical = signal(false);
+  protected readonly isVisible = signal(false);
   protected readonly clipPath = computed(() => {
     const hidden = `${100 - this.position()}%`;
     return this.isVertical() ? `inset(0 0 ${hidden} 0)` : `inset(0 ${hidden} 0 0)`;

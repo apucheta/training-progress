@@ -21,11 +21,30 @@ describe('ComparePage', () => {
     });
     const fixture = TestBed.createComponent(ComparePage);
     await fixture.whenStable();
-    return { fixture, repository, element: fixture.nativeElement as HTMLElement };
+    const element = fixture.nativeElement as HTMLElement;
+    const touchEye = async () => {
+      element.querySelector<HTMLElement>('app-eye-toggle button')!.click();
+      await fixture.whenStable();
+    };
+    return { fixture, repository, element, touchEye };
+  };
+  const renderVisible = async () => {
+    const page = await render();
+    await page.touchEye();
+    return page;
   };
 
+  it('hides both photos behind one eye until it is touched', async () => {
+    const { element, touchEye } = await render();
+    expect(element.querySelector('img, input[type=range]')).toBeNull();
+    await touchEye();
+    expect(element.querySelectorAll('img').length).toBe(2);
+    await touchEye();
+    expect(element.querySelector('img')).toBeNull();
+  });
+
   it('starts with the oldest and newest photos and their weight change', async () => {
-    const { element } = await render();
+    const { element } = await renderVisible();
     expect(element.querySelector<HTMLImageElement>('img.before')!.src).toBe(
       mockCheckIns[0].photoUrl,
     );
@@ -36,7 +55,7 @@ describe('ComparePage', () => {
   });
 
   it('changes the photo when another date is chosen', async () => {
-    const { fixture, element } = await render();
+    const { fixture, element } = await renderVisible();
     const before = element.querySelector('select')!;
     before.value = 'c2';
     before.dispatchEvent(new Event('change'));
@@ -47,7 +66,7 @@ describe('ComparePage', () => {
   });
 
   it('compares in one direction at a time and keeps the position', async () => {
-    const { fixture, element } = await render();
+    const { fixture, element } = await renderVisible();
     const clip = () => element.querySelector<HTMLElement>('img.before')!.style.clipPath;
     const pressed = () =>
       [...element.querySelectorAll('[aria-pressed=true]')].map((item) => item.textContent.trim());
@@ -82,7 +101,7 @@ describe('ComparePage', () => {
   it('renews expired photo links on resume and keeps the chosen dates', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
-      const { fixture, element, repository } = await render();
+      const { fixture, element, repository } = await renderVisible();
       const before = element.querySelector('select')!;
       before.value = 'c2';
       before.dispatchEvent(new Event('change'));

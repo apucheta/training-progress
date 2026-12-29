@@ -11,10 +11,11 @@ import { errorMessage } from '../../shared/error-message';
 import { GoalMessage } from '../../shared/goal-message';
 import { listResource } from '../../shared/list-resource';
 import { CheckInForm } from './check-in-form';
+import { CheckInPhoto } from './check-in-photo';
 
 @Component({
   selector: 'app-check-ins-page',
-  imports: [CheckInForm, GoalMessage, RouterLink],
+  imports: [CheckInForm, CheckInPhoto, GoalMessage, RouterLink],
   template: `
     <div class="title">
       <h1>Fotos</h1>
@@ -46,11 +47,7 @@ import { CheckInForm } from './check-in-form';
       <ul>
         @for (checkIn of checkIns(); track checkIn.id) {
           <li class="card">
-            <img
-              [src]="checkIn.photoUrl"
-              [alt]="'Foto de progreso del ' + formatDate(checkIn.takenOn)"
-              loading="lazy"
-            />
+            <app-check-in-photo [url]="checkIn.photoUrl" [date]="formatDate(checkIn.takenOn)" />
             <div class="details">
               <strong>{{ formatDate(checkIn.takenOn) }}</strong>
               @if (checkIn.weightKg !== null) {
@@ -98,13 +95,6 @@ import { CheckInForm } from './check-in-form';
       padding: 0;
       margin: 0;
       overflow: hidden;
-    }
-    img {
-      display: block;
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      object-fit: cover;
-      background: var(--line);
     }
     .details {
       display: grid;

@@ -59,6 +59,30 @@ describe('CheckInsPage', () => {
     await vi.waitFor(() => expect(text()).toContain('Estas a 1,6 kg de tu peso objetivo (80 kg)'));
   });
 
+  it('hides every photo behind an eye until it is touched', async () => {
+    const photos = () =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('img')].map(({ src }) => src);
+    const eyes = () => [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+        'app-eye-toggle button',
+      ),
+    ];
+    expect(photos()).toEqual([]);
+    expect(eyes().map((eye) => eye.getAttribute('aria-label'))).toEqual([
+      'Mostrar la foto del 4 ene 2027',
+      'Mostrar la foto del 1 feb 2027',
+    ]);
+
+    eyes()[0].click();
+    await fixture.whenStable();
+    expect(photos()).toEqual([mockCheckIns[0].photoUrl]);
+    expect(eyes()[0].getAttribute('aria-label')).toBe('Ocultar la foto del 4 ene 2027');
+
+    eyes()[0].click();
+    await fixture.whenStable();
+    expect(photos()).toEqual([]);
+  });
+
   it('offers to compare with two photos, but not while adding another one', async () => {
     expect(button('Comparar')).toBeDefined();
     button('Nueva foto')!.click();
