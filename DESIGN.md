@@ -166,6 +166,8 @@ There are no shadows. The only overlay is the chart tooltip, with a 1px border.
 
 Fields, buttons, options and photos have gently rounded corners (8px). Full circles are for days and for the button that hides a photo.
 
+The installed app icon is a white drawing on green, in `public/icons`. When its look changes, its PNG files need a new name in every manifest: Chrome does not refresh an installed icon that keeps its address.
+
 ## Components
 
 ### Training calendar (signature)

@@ -7,13 +7,13 @@
   "start_url": "./",
   "icons": [
     {
-      "src": "icons/progress-192.png",
+      "src": "icons/progress-green-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable any"
     },
     {
-      "src": "icons/progress-512.png",
+      "src": "icons/progress-green-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable any"
