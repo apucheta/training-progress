@@ -3,13 +3,15 @@ import { provideRouter } from '@angular/router';
 import { submitForm, typeInto } from '../../../mocks/form-helpers.mock';
 import {
   createMockProfileRepository,
+  createMockTrainingSessionRepository,
   createMockWeightGoalRepository,
   createMockWeightRepository,
 } from '../../../mocks/repositories.mock';
 import { mockWeightGoal } from '../../../mocks/weight-goals.mock';
-import { today } from '../../domain/local-date';
+import { fromDayNumber, toDayNumber, today } from '../../domain/local-date';
 import {
   ProfileRepository,
+  TrainingSessionRepository,
   WeightGoalRepository,
   WeightRepository,
 } from '../../domain/repositories';
@@ -19,6 +21,7 @@ describe('WeightPage', () => {
   let repository: ReturnType<typeof createMockWeightRepository>;
   let goals: ReturnType<typeof createMockWeightGoalRepository>;
   let profiles: ReturnType<typeof createMockProfileRepository>;
+  let trainings: ReturnType<typeof createMockTrainingSessionRepository>;
   let fixture: ComponentFixture<WeightPage>;
   const text = () => fixture.nativeElement.textContent as string;
 
@@ -32,6 +35,7 @@ describe('WeightPage', () => {
     );
     goals = createMockWeightGoalRepository();
     profiles = createMockProfileRepository();
+    trainings = createMockTrainingSessionRepository();
     repository = createMockWeightRepository();
     repository.list.mockImplementation(async () => [
       { id: 'w2', measuredOn: '2027-01-11', weightKg: 81.6 },
@@ -43,6 +47,7 @@ describe('WeightPage', () => {
         { provide: WeightRepository, useValue: repository },
         { provide: WeightGoalRepository, useValue: goals },
         { provide: ProfileRepository, useValue: profiles },
+        { provide: TrainingSessionRepository, useValue: trainings },
       ],
     });
     fixture = TestBed.createComponent(WeightPage);
@@ -62,6 +67,70 @@ describe('WeightPage', () => {
     await submitForm(fixture);
     expect(repository.save).toHaveBeenCalledWith({ measuredOn: today(), weightKg: 80.9 });
     expect(repository.list).toHaveBeenCalledTimes(2);
+  });
+
+  describe('training calendar', () => {
+    const calendar = () =>
+      fixture.nativeElement.querySelector('app-training-calendar') as HTMLElement | null;
+    const session = (id: string, trainedOn: string) => ({
+      id,
+      trainedOn,
+      activity: 'Boxeo',
+      durationMinutes: 60,
+      feeling: 4 as const,
+      note: '',
+    });
+    const daysAgo = (days: number) => fromDayNumber(toDayNumber(today()) - days);
+    const openWith = async (sessions: ReturnType<typeof session>[]) => {
+      trainings.list.mockResolvedValue(sessions);
+      fixture = TestBed.createComponent(WeightPage);
+      await fixture.whenStable();
+    };
+
+    it('comes before the weight form with the trained days filled in', async () => {
+      await openWith([session('a', today()), session('b', daysAgo(7)), session('c', daysAgo(90))]);
+      const form = fixture.nativeElement.querySelector('form') as HTMLElement;
+      expect(calendar()!.compareDocumentPosition(form)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(calendar()!.querySelector('h2')!.textContent).toBe('2 entrenamientos en 8 semanas');
+      expect(calendar()!.querySelectorAll('.day').length).toBe(28);
+      expect(calendar()!.querySelectorAll('.trained').length).toBe(2);
+      expect(calendar()!.querySelector('[aria-current=date]')!.textContent).toContain(
+        ', entrenaste: Boxeo',
+      );
+    });
+
+    it('speaks of this week to someone who has just started', async () => {
+      await openWith([session('a', today())]);
+      expect(calendar()!.querySelector('h2')!.textContent).toBe('1 entrenamiento esta semana');
+    });
+
+    it('recalls the last training after a long break, without scolding', async () => {
+      await openWith([session('a', '2025-08-04')]);
+      expect(calendar()!.textContent).toContain('Último entrenamiento: 4 ago 2025');
+      expect(calendar()!.textContent).toContain('El próximo queda marcado en verde');
+    });
+
+    it('leads to the first training when there is none', async () => {
+      await openWith([]);
+      expect(calendar()!.textContent).toContain('Todavía no hay entrenamientos');
+      expect(calendar()!.querySelector('a')!.getAttribute('href')).toBe('/training');
+    });
+
+    it('does not claim an empty calendar when the trainings cannot be loaded', async () => {
+      trainings.list.mockRejectedValue(new Error('No connection'));
+      fixture = TestBed.createComponent(WeightPage);
+      await fixture.whenStable();
+      expect(calendar()).toBeNull();
+      expect(text()).toContain('No connection');
+      expect(text()).toContain('81,6 kg');
+      trainings.list.mockResolvedValue([session('a', today())]);
+      const retry = [...fixture.nativeElement.querySelectorAll('button')].find(
+        (button: HTMLElement) => button.textContent!.includes('Reintentar'),
+      ) as HTMLElement;
+      retry.click();
+      await fixture.whenStable();
+      expect(calendar()!.querySelectorAll('.trained').length).toBe(1);
+    });
   });
 
   it('puts the weight form before the progress', () => {
@@ -98,7 +167,7 @@ describe('WeightPage', () => {
     expect(text()).not.toContain('se reemplaza');
     typeInto(fixture, 'input[type=number]', '80');
     await fixture.whenStable();
-    expect(text()).toContain('Si ese dia ya tiene un peso, al guardar se reemplaza.');
+    expect(text()).toContain('Si ese día ya tiene un peso, al guardar se reemplaza.');
   });
 
   it('marks the wrong field, links its message and moves the focus to it', async () => {
@@ -144,7 +213,7 @@ describe('WeightPage', () => {
     expect(text()).toContain('82,4 kg');
     expect(fixture.nativeElement.querySelector('app-weight-chart')).toBeNull();
     const steps = fixture.nativeElement.querySelector('.steps') as HTMLElement;
-    expect(steps.textContent).toContain('Con el segundo peso aparece el grafico');
+    expect(steps.textContent).toContain('Con el segundo peso aparece el gráfico');
     expect([...steps.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
       '/settings',
       '/check-ins',
@@ -223,7 +292,7 @@ describe('WeightPage', () => {
         targetKg: 76.3,
       });
       expect(profiles.save).not.toHaveBeenCalled();
-      expect(text()).toContain('Estas a 5,3 kg de tu peso objetivo (76,3 kg)');
+      expect(text()).toContain('Estás a 5,3 kg de tu peso objetivo (76,3 kg)');
       expect(element().querySelector('app-goal-form')).toBeNull();
     });
 
@@ -246,7 +315,7 @@ describe('WeightPage', () => {
       achieve();
       await open();
       expect(text()).toContain('Llegaste a tu peso objetivo de 80 kg');
-      expect(text()).not.toContain('Estas en tu rango saludable');
+      expect(text()).not.toContain('Estás en tu rango saludable');
       expect(element().querySelector('a[href="/settings"]')).not.toBeNull();
     });
 
@@ -282,7 +351,7 @@ describe('WeightPage', () => {
     it('encourages after getting closer and does not scold after moving away', async () => {
       goals.list.mockResolvedValue([mockWeightGoal]);
       await open();
-      expect(text()).toContain('Estas a 1,6 kg de tu peso objetivo (80 kg)');
+      expect(text()).toContain('Estás a 1,6 kg de tu peso objetivo (80 kg)');
       expect(text()).toContain('Vas muy bien: avanzaste 0,8 kg');
       expect(element().querySelector('.milestone')).toBeNull();
       repository.list.mockResolvedValue([
@@ -290,7 +359,7 @@ describe('WeightPage', () => {
         { id: 'w2', measuredOn: '2027-01-11', weightKg: 81.6 },
       ]);
       await open();
-      expect(text()).toContain('Estas a 2,0 kg de tu peso objetivo');
+      expect(text()).toContain('Estás a 2,0 kg de tu peso objetivo');
       expect(text()).toContain('Un solo registro dice poco');
     });
 
@@ -397,7 +466,7 @@ describe('WeightPage', () => {
       profiles.get.mockResolvedValue({ heightCm: 185, customRange: null });
       achieve();
       await open();
-      expect(text()).toContain('Estas en tu rango saludable');
+      expect(text()).toContain('Estás en tu rango saludable');
       expect(button('Aceptar')).toBeUndefined();
       expect(button('Cambiar objetivo')).toBeDefined();
     });

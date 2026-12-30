@@ -35,7 +35,7 @@ export interface SavedCheckIn {
   imports: [CameraCapture, FieldError, FormField, FormRoot],
   template: `
     <form
-      class="card"
+      class="block"
       aria-labelledby="check-in-title"
       [attr.aria-busy]="checkInForm().submitting()"
       [formRoot]="checkInForm"
@@ -93,7 +93,7 @@ export interface SavedCheckIn {
       max-width: 100%;
       max-height: 50vh;
       margin-inline: auto;
-      border-radius: 12px;
+      border-radius: 8px;
     }
   `,
 })
@@ -142,7 +142,7 @@ export class CheckInForm {
       return isUnknown && hasTyped ? REPLACE_UNKNOWN : '';
     }
     const consequence = hasTyped ? 'Al guardar se reemplaza.' : 'No hace falta cargarlo.';
-    return `Ese dia ya tiene ${formatWeight(stored.weightKg)} kg. ${consequence}`;
+    return `Ese día ya tiene ${formatWeight(stored.weightKg)} kg. ${consequence}`;
   });
 
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
@@ -161,7 +161,7 @@ export class CheckInForm {
   }
 
   protected cancel(): void {
-    if (this.photo() && !confirm('¿Descartar la foto nueva? Todavia no se guardo.')) return;
+    if (this.photo() && !confirm('¿Descartar la foto nueva? Todavía no se guardo.')) return;
     this.cancelled.emit();
   }
 

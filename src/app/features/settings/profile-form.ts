@@ -19,7 +19,7 @@ interface ProfileFormValue {
   selector: 'app-profile-form',
   imports: [FieldError, FormField, FormRoot],
   template: `
-    <form class="card" [formRoot]="profileForm" (input)="edited.emit()">
+    <form class="block" [formRoot]="profileForm" (input)="edited.emit()">
       <div>
         <label
           >Altura (cm)

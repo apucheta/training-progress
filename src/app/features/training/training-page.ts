@@ -9,7 +9,7 @@ import {
   required,
   validate,
 } from '@angular/forms/signals';
-import { formatLocalDate, formatMonth, today } from '../../domain/local-date';
+import { formatLocalDate, formatMonth, formatShortDate, today } from '../../domain/local-date';
 import {
   ACTIVITY_MAX_LENGTH,
   DURATION_LIMITS_MINUTES,
@@ -55,7 +55,7 @@ const emptyForm = (activity = '') => ({
       <p class="error" role="alert">{{ message }}</p>
     }
     <form
-      class="card"
+      class="block"
       [attr.aria-label]="editing() ? null : 'Registrar entrenamiento'"
       [attr.aria-labelledby]="editing() ? 'edit-title' : null"
       [formRoot]="sessionForm"
@@ -143,10 +143,10 @@ const emptyForm = (activity = '') => ({
         <p class="muted total">{{ describeTotal(group) }}</p>
         <ul>
           @for (session of group.sessions; track session.id) {
-            <li class="card">
+            <li>
               <div>
                 <strong>{{ session.activity }}</strong>
-                <span class="muted">
+                <span class="muted details">
                   {{ formatDate(session.trainedOn) }} · {{ session.durationMinutes }} min ·
                   {{ feelingLabel(session.feeling) }}</span
                 >
@@ -183,10 +183,10 @@ const emptyForm = (activity = '') => ({
       @if (log.isLoading()) {
         <p class="muted">Cargando…</p>
       } @else if (!loadError()) {
-        <section class="card">
-          <h2>Todavia no hay entrenamientos</h2>
+        <section class="block">
+          <h2>Todavía no hay entrenamientos</h2>
           <p>
-            Despues de cada clase alcanza con anotar la actividad, los minutos y como fue. Cada mes
+            Después de cada clase alcanza con anotar la actividad, los minutos y cómo fue. Cada mes
             muestra su total.
           </p>
         </section>
@@ -218,9 +218,8 @@ const emptyForm = (activity = '') => ({
       padding: 8px 14px;
       font-size: 1rem;
       color: var(--text);
-      background: var(--page);
       border: 1px solid var(--control-line);
-      border-radius: 10px;
+      border-radius: 8px;
       cursor: pointer;
     }
     .chips label:has(:checked) {
@@ -242,27 +241,32 @@ const emptyForm = (activity = '') => ({
       opacity: 0;
       cursor: pointer;
     }
-    .card h2 {
+    .block h2 {
       margin-top: 0;
     }
     .total {
       margin: 0;
     }
+    .details {
+      display: block;
+      font-size: 0.9375rem;
+    }
     .row-actions {
       display: flex;
-      gap: 12px;
+      gap: 16px;
     }
     ul {
       margin: 8px 0 0;
       padding: 0;
       list-style: none;
     }
-    li.card {
+    li {
       display: flex;
       justify-content: space-between;
       align-items: start;
       gap: 12px;
-      margin-block: 8px;
+      padding-block: 10px;
+      border-top: 1px solid var(--line);
     }
     p {
       margin: 4px 0 0;
@@ -277,7 +281,7 @@ export class TrainingPage {
   protected readonly loadError = this.log.error;
   protected readonly error = signal('');
   protected readonly feelings = FEELINGS;
-  protected readonly formatDate = formatLocalDate;
+  protected readonly formatDate = formatShortDate;
   protected readonly formatMonth = formatMonth;
   protected readonly editing = signal<TrainingSession | null>(null);
   protected readonly removingId = signal('');
@@ -304,7 +308,7 @@ export class TrainingPage {
       required(path.durationMinutes, { message: 'Faltan los minutos' });
       min(path.durationMinutes, shortest, { message: `No puede ser menor que ${shortest} minuto` });
       max(path.durationMinutes, longest, { message: `No puede ser mayor que ${longest} minutos` });
-      required(path.feeling, { message: 'Falta elegir como fue' });
+      required(path.feeling, { message: 'Falta elegir cómo fue' });
       maxLength(path.note, NOTE_MAX_LENGTH, {
         message: `No puede superar los ${NOTE_MAX_LENGTH} caracteres`,
       });

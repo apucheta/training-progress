@@ -41,7 +41,7 @@ import { CheckInPhoto } from './check-in-photo';
     <p class="saved" role="status">{{ savedMessage() }}</p>
     <div role="status">
       @if (goalStatus(); as status) {
-        <app-goal-message class="card" [status]="status" />
+        <app-goal-message class="block" [status]="status" />
       }
     </div>
     @if (openForm(); as target) {
@@ -55,7 +55,7 @@ import { CheckInPhoto } from './check-in-photo';
     @if (checkIns().length > 0) {
       <ul class="photos">
         @for (checkIn of checkIns(); track checkIn.id) {
-          <li class="card">
+          <li>
             <app-check-in-photo [url]="checkIn.photoUrl" [date]="formatDate(checkIn.takenOn)" />
             <div class="details">
               <strong>{{ formatDate(checkIn.takenOn) }}</strong>
@@ -93,11 +93,11 @@ import { CheckInPhoto } from './check-in-photo';
     } @else if (timeline.isLoading()) {
       <p class="muted">Cargando…</p>
     } @else if (!loadError() && !openForm()) {
-      <section class="card tips">
+      <section class="block tips">
         <p>La primera foto es el punto de partida. Para que las siguientes se puedan comparar:</p>
         <ul>
           <li>El mismo lugar, con luz de frente.</li>
-          <li>El telefono apoyado a la altura del pecho, a unos dos metros.</li>
+          <li>El teléfono apoyado a la altura del pecho, a unos dos metros.</li>
           <li>La misma pose y ropa parecida.</li>
           <li>Una foto por mes alcanza.</li>
         </ul>
@@ -105,31 +105,26 @@ import { CheckInPhoto } from './check-in-photo';
     }
   `,
   styles: `
-    .title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
     .title .actions {
+      gap: 8px;
       margin-top: 0;
     }
     ul.photos {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 16px;
+      gap: 24px 16px;
+      margin: 0;
       padding: 0;
       list-style: none;
     }
-    li.card {
-      padding: 0;
-      margin: 0;
+    app-check-in-photo {
       overflow: hidden;
+      border-radius: 8px;
     }
     .details {
       display: grid;
-      gap: 4px;
-      padding: 12px 16px;
+      gap: 2px;
+      padding-top: 10px;
       justify-items: start;
     }
     .details .actions {

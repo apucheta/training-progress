@@ -83,13 +83,13 @@ describe('CheckInForm', () => {
   });
 
   it('tells the weight of that day and warns before replacing it', async () => {
-    expect(element().textContent).not.toContain('Ese dia');
+    expect(element().textContent).not.toContain('Ese día');
     typeInto(fixture, 'input[type=date]', '2027-01-11');
     await fixture.whenStable();
-    expect(element().textContent).toContain('Ese dia ya tiene 81,6 kg. No hace falta cargarlo.');
+    expect(element().textContent).toContain('Ese día ya tiene 81,6 kg. No hace falta cargarlo.');
     typeInto(fixture, 'input[type=number]', '81');
     await fixture.whenStable();
-    expect(element().textContent).toContain('Ese dia ya tiene 81,6 kg. Al guardar se reemplaza.');
+    expect(element().textContent).toContain('Ese día ya tiene 81,6 kg. Al guardar se reemplaza.');
   });
 
   it('warns about a possible replacement when the weights cannot be loaded', async () => {
@@ -99,7 +99,7 @@ describe('CheckInForm', () => {
     typeInto(fixture, 'input[type=number]', '81');
     await fixture.whenStable();
     expect(element().textContent).toContain(
-      'Si ese dia ya tiene un peso, al guardar se reemplaza.',
+      'Si ese día ya tiene un peso, al guardar se reemplaza.',
     );
   });
 

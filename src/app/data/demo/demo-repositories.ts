@@ -4,6 +4,7 @@ import {
   AuthUser,
   CheckIn,
   CheckInDetails,
+  Feeling,
   NewCheckIn,
   NewTrainingSession,
   NewWeightEntry,
@@ -145,26 +146,35 @@ export class DemoCheckInRepository extends CheckInRepository {
   }
 }
 
+const SAMPLE_SESSIONS: [number, string, number, Feeling, string][] = [
+  [1, 'Boxeo', 60, 4, 'Jab y desplazamientos'],
+  [4, 'Correr', 45, 3, 'Ritmo suave'],
+  [7, 'Boxeo', 60, 5, ''],
+  [10, 'Bicicleta', 45, 4, ''],
+  [13, 'Correr', 30, 3, ''],
+  [15, 'Boxeo', 60, 2, 'Mucho cansancio'],
+  [28, 'Correr', 30, 3, ''],
+  [29, 'Boxeo', 60, 4, ''],
+  [35, 'Bicicleta', 60, 4, ''],
+  [39, 'Boxeo', 45, 3, ''],
+  [41, 'Correr', 40, 4, ''],
+  [43, 'Boxeo', 60, 4, ''],
+  [47, 'Correr', 30, 3, ''],
+  [49, 'Boxeo', 60, 2, 'Primera clase'],
+];
+
 @Injectable()
 export class DemoTrainingSessionRepository extends TrainingSessionRepository {
-  private sessions: TrainingSession[] = [
-    {
-      id: 'demo-1',
-      trainedOn: daysAgo(4),
-      activity: 'Boxeo',
-      durationMinutes: 60,
-      feeling: 4,
-      note: 'Jab y desplazamientos',
-    },
-    {
-      id: 'demo-2',
-      trainedOn: daysAgo(6),
-      activity: 'Correr',
-      durationMinutes: 45,
-      feeling: 3,
-      note: 'Ritmo suave',
-    },
-  ];
+  private sessions: TrainingSession[] = SAMPLE_SESSIONS.map(
+    ([days, activity, durationMinutes, feeling, note], index) => ({
+      id: `demo-${index + 1}`,
+      trainedOn: daysAgo(days),
+      activity,
+      durationMinutes,
+      feeling,
+      note,
+    }),
+  );
 
   async list(): Promise<TrainingSession[]> {
     return newestFirst(this.sessions, (session) => session.trainedOn);

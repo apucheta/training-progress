@@ -14,7 +14,7 @@ import { WeightEntry, WeightRange } from '../../domain/models';
 import { buildWeightChart } from '../../domain/weight-chart';
 import { AchievedStage } from '../../domain/weight-goal';
 
-const HEIGHT = 240;
+const HEIGHT = 208;
 const TOOLTIP_HALF_WIDTH = 56;
 
 @Component({
@@ -145,29 +145,28 @@ const TOOLTIP_HALF_WIDTH = 56;
     }
     path {
       fill: none;
-      stroke: var(--accent);
+      stroke: var(--text);
       stroke-width: 2;
       stroke-linejoin: round;
       stroke-linecap: round;
     }
     path.achieved {
-      stroke: var(--achieved);
+      stroke: var(--accent);
       stroke-width: 4;
     }
     .range {
-      fill: var(--line);
-      opacity: 0.6;
+      fill: color-mix(in srgb, var(--accent) 16%, var(--page));
     }
     line.target {
-      stroke: var(--text-muted);
-      stroke-width: 2;
-      stroke-dasharray: 6 5;
+      stroke: var(--text);
+      stroke-width: 1.5;
+      stroke-dasharray: 2 5;
     }
     .milestone circle {
-      fill: var(--achieved);
+      fill: var(--accent);
     }
     .milestone path {
-      stroke: var(--surface);
+      stroke: var(--page);
     }
     .legend {
       display: flex;
@@ -188,18 +187,18 @@ const TOOLTIP_HALF_WIDTH = 56;
       width: 18px;
     }
     .key.achieved {
-      border-top: 4px solid var(--achieved);
+      border-top: 4px solid var(--accent);
     }
     .key.target {
-      border-top: 2px dashed var(--text-muted);
+      border-top: 2px dotted var(--text);
     }
     .key.range {
       height: 12px;
-      background: var(--line);
+      background: color-mix(in srgb, var(--accent) 16%, var(--page));
     }
     circle {
-      fill: var(--accent);
-      stroke: var(--surface);
+      fill: var(--text);
+      stroke: var(--page);
       stroke-width: 2;
     }
     .tooltip {
@@ -212,7 +211,7 @@ const TOOLTIP_HALF_WIDTH = 56;
       text-align: center;
       font-size: 12px;
       color: var(--text-muted);
-      background: var(--surface);
+      background: var(--page);
       border: 1px solid var(--line);
       border-radius: 8px;
       pointer-events: none;

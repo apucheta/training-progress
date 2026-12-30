@@ -58,7 +58,7 @@ describe('CheckInsPage', () => {
     goals.list.mockResolvedValue([mockWeightGoal]);
     expect(text()).not.toContain('peso objetivo');
     await savePhoto();
-    await vi.waitFor(() => expect(text()).toContain('Estas a 1,6 kg de tu peso objetivo (80 kg)'));
+    await vi.waitFor(() => expect(text()).toContain('Estás a 1,6 kg de tu peso objetivo (80 kg)'));
   });
 
   it('confirms the photo, and leaves the goal out when no weight was saved', async () => {

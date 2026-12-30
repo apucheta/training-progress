@@ -54,26 +54,26 @@ import { AuthGateway } from './domain/repositories';
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 12px 16px 4px;
+      padding: 10px 20px 0;
     }
     .bar img {
       border-radius: 7px;
     }
     .bar strong {
       flex: 1;
+      font-size: 1.125rem;
     }
     .bar a {
-      padding: 10px 4px;
-      color: var(--text-muted);
+      padding: 10px 0;
     }
     .bar a.active {
-      color: var(--text);
-      font-weight: 600;
+      font-weight: 700;
+      text-decoration: none;
     }
     nav {
       display: flex;
-      gap: 4px;
-      padding: 0 16px;
+      gap: 26px;
+      padding: 0 20px;
       border-bottom: 1px solid var(--line);
       position: sticky;
       top: 0;
@@ -81,16 +81,18 @@ import { AuthGateway } from './domain/repositories';
       background: var(--page);
     }
     nav a {
-      flex: 1;
-      padding: 12px 4px;
-      text-align: center;
+      margin-bottom: -1px;
+      padding: 11px 0 9px;
       color: var(--text-muted);
       text-decoration: none;
-      border-bottom: 3px solid transparent;
+      border-bottom: 2px solid transparent;
+    }
+    nav a:hover {
+      color: var(--text);
     }
     nav a.active {
       color: var(--text);
-      font-weight: 600;
+      font-weight: 700;
       border-color: var(--accent);
     }
     .bar,
@@ -100,7 +102,7 @@ import { AuthGateway } from './domain/repositories';
       margin-inline: auto;
     }
     main {
-      padding: 20px 16px 48px;
+      padding: 16px 20px 48px;
     }
   `,
 })

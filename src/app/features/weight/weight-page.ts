@@ -6,6 +6,7 @@ import { formatLocalDate, today } from '../../domain/local-date';
 import { WeightEntry } from '../../domain/models';
 import {
   ProfileRepository,
+  TrainingSessionRepository,
   WeightGoalRepository,
   WeightRepository,
 } from '../../domain/repositories';
@@ -20,6 +21,7 @@ import { LoadError } from '../../shared/load-error';
 import { FieldError } from '../../shared/field-error';
 import { REPLACE_UNKNOWN, validWeight } from '../../shared/weight-rules';
 import { GoalForm } from './goal-form';
+import { TrainingCalendar } from './training-calendar';
 import { WeightChartView } from './weight-chart';
 
 const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null });
@@ -34,44 +36,54 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
     GoalMessage,
     LoadError,
     RouterLink,
+    TrainingCalendar,
     WeightChartView,
   ],
   template: `
-    <h1>Peso</h1>
+    <h1 class="visually-hidden">Peso</h1>
     @if (error(); as message) {
       <p class="error" role="alert">{{ message }}</p>
     }
-    <section class="card">
-      <form
-        class="entry"
-        aria-label="Registrar peso"
-        [formRoot]="entryForm"
-        (input)="savedMessage.set('')"
-      >
-        <div>
-          <label
-            >Peso (kg)
-            <input type="number" step="0.1" inputmode="decimal" [formField]="entryForm.weightKg"
-          /></label>
-          <app-field-error [field]="entryForm.weightKg" />
-        </div>
-        <div>
-          <label>Fecha <input type="date" [formField]="entryForm.measuredOn" /></label>
-          <app-field-error [field]="entryForm.measuredOn" />
-        </div>
-        <button type="submit" [disabled]="entryForm().submitting()">
-          {{ entryForm().submitting() ? 'Guardando…' : 'Guardar peso' }}
-        </button>
-      </form>
-      <p class="muted" role="status">{{ replaceWarning() }}</p>
-      <p class="saved" role="status">{{ savedMessage() }}</p>
-    </section>
+    <div class="top">
+      @if (!trainings.error() || trainings.items().length > 0) {
+        <app-training-calendar
+          [sessions]="trainings.items()"
+          [today]="currentDay()"
+          [isLoading]="trainings.isLoading()"
+        />
+      }
+      <section class="block">
+        <form
+          class="entry"
+          aria-label="Registrar peso"
+          [formRoot]="entryForm"
+          (input)="savedMessage.set('')"
+        >
+          <div>
+            <label
+              >Peso (kg)
+              <input type="number" step="0.1" inputmode="decimal" [formField]="entryForm.weightKg"
+            /></label>
+            <app-field-error [field]="entryForm.weightKg" />
+          </div>
+          <div>
+            <label>Fecha <input type="date" [formField]="entryForm.measuredOn" /></label>
+            <app-field-error [field]="entryForm.measuredOn" />
+          </div>
+          <button type="submit" [disabled]="entryForm().submitting()">
+            {{ entryForm().submitting() ? 'Guardando…' : 'Guardar peso' }}
+          </button>
+        </form>
+        <p class="muted" role="status">{{ replaceWarning() }}</p>
+        <p class="saved" role="status">{{ savedMessage() }}</p>
+      </section>
+    </div>
 
     @if (loadError(); as message) {
       <app-load-error [message]="message" (retry)="reload()" />
     }
     @if (entries().length > 0) {
-      <section class="card summary" tabindex="-1" aria-label="Progreso">
+      <section class="block summary" tabindex="-1" aria-label="Progreso">
         <p class="headline">
           <strong>{{ formatWeight(entries()[0].weightKg) }} kg</strong>
           <span class="muted">{{ changeSinceStart() }}</span>
@@ -130,13 +142,13 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
       <p class="muted">Cargando…</p>
     }
     @if (!hasChart() && !weights.isLoading() && !weights.error()) {
-      <section class="card steps">
+      <section class="block steps">
         <h2>Para empezar</h2>
         <p>
           {{
             entries().length === 0
               ? 'Cargar el peso de hoy para empezar a ver el progreso.'
-              : 'Con el segundo peso aparece el grafico.'
+              : 'Con el segundo peso aparece el gráfico.'
           }}
         </p>
         <ul>
@@ -152,7 +164,7 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
     }
 
     @if (entries().length > 0) {
-      <h2>Historial</h2>
+      <h2 class="history">Historial</h2>
       <table>
         <thead>
           <tr>
@@ -186,22 +198,33 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
   styles: `
     .entry {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      grid-template-columns: minmax(0, 1fr) minmax(156px, 1fr);
+      gap: 10px 12px;
       align-items: start;
     }
     .entry button {
       grid-column: 1 / -1;
     }
-    @media (min-width: 560px) {
-      .entry {
-        grid-template-columns: 1fr 1fr auto;
+    app-training-calendar {
+      margin-bottom: 14px;
+    }
+    @media (min-width: 720px) {
+      .top {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+        gap: 40px;
+        margin-bottom: 20px;
       }
-      .entry button {
-        grid-column: auto;
-        min-width: 144px;
-        margin-top: calc(0.875rem * 1.5 + 4px);
+      .top .block {
+        padding-top: 0;
+        border-top: 0;
       }
+    }
+    .history {
+      margin-top: 0;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
     }
     .steps h2,
     .steps p {
@@ -214,19 +237,18 @@ const emptyForm = () => ({ measuredOn: today(), weightKg: null as number | null 
     .steps li {
       padding-block: 6px;
     }
-    a {
-      color: inherit;
-    }
     .headline {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
-      gap: 0 12px;
-      margin: 0 0 16px;
+      gap: 0 10px;
+      margin: 0;
     }
     .headline strong {
       white-space: nowrap;
-      font-size: 2rem;
+      font-size: 2.125rem;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
     }
     .proposal {
       margin: 0 0 16px;
@@ -244,8 +266,12 @@ export class WeightPage {
     const profile = await this.profileRepository.get();
     return profile ? [profile] : [];
   });
+  private readonly trainingRepository = inject(TrainingSessionRepository);
+  protected readonly trainings = listResource(() => this.trainingRepository.list());
+  protected readonly currentDay = signal(today());
   protected readonly loadError = computed(
-    () => this.weights.error() || this.goals.error() || this.profiles.error(),
+    () =>
+      this.weights.error() || this.goals.error() || this.profiles.error() || this.trainings.error(),
   );
   protected readonly range = computed(() => {
     const [profile] = this.profiles.items();
@@ -316,6 +342,7 @@ export class WeightPage {
 
   constructor() {
     followToday(this.entryForm.measuredOn);
+    followToday(() => ({ value: this.currentDay, dirty: signal(false) }));
   }
 
   protected async accept(targetKg: number): Promise<void> {
@@ -344,6 +371,7 @@ export class WeightPage {
     this.weights.refresh();
     this.goals.refresh();
     this.profiles.refresh();
+    this.trainings.refresh();
   }
 
   private async save(): Promise<void> {

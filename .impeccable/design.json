@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T20:22:47+00:00",
+  "title": "Design System: Mi progreso",
+  "extensions": {
+    "colorMeta": {
+      "page": {
+        "role": "page",
+        "displayName": "Page",
+        "canonical": "#fbfcfb",
+        "tonalRamp": [
+          "#3f3f3f",
+          "#7e7e7e",
+          "#bcbdbc",
+          "#fbfcfb",
+          "#fcfdfc",
+          "#fdfefd",
+          "#fefefe",
+          "#ffffff"
+        ]
+      },
+      "text": {
+        "role": "text",
+        "displayName": "Text",
+        "canonical": "#17201b",
+        "tonalRamp": [
+          "#060807",
+          "#0c100e",
+          "#111814",
+          "#17201b",
+          "#5d635f",
+          "#979b98",
+          "#c5c7c6",
+          "#e8e9e8"
+        ]
+      },
+      "text-muted": {
+        "role": "text-muted",
+        "displayName": "Text muted",
+        "canonical": "#56635b",
+        "tonalRamp": [
+          "#161917",
+          "#2b322e",
+          "#404a44",
+          "#56635b",
+          "#89928c",
+          "#b3b9b5",
+          "#d5d8d6",
+          "#eeefef"
+        ]
+      },
+      "line": {
+        "role": "line",
+        "displayName": "Line",
+        "canonical": "#dfe6e1",
+        "tonalRamp": [
+          "#383a38",
+          "#707370",
+          "#a7aca9",
+          "#dfe6e1",
+          "#e9eeea",
+          "#f1f4f2",
+          "#f7f9f8",
+          "#fcfcfc"
+        ]
+      },
+      "control-line": {
+        "role": "control-line",
+        "displayName": "Control line",
+        "canonical": "#7d8a82",
+        "tonalRamp": [
+          "#1f2220",
+          "#3e4541",
+          "#5e6862",
+          "#7d8a82",
+          "#a4ada8",
+          "#c4cac7",
+          "#dee2e0",
+          "#f2f3f2"
+        ]
+      },
+      "accent": {
+        "role": "accent",
+        "displayName": "Accent",
+        "canonical": "#1f6b48",
+        "tonalRamp": [
+          "#081b12",
+          "#103624",
+          "#175036",
+          "#1f6b48",
+          "#62977f",
+          "#9abcad",
+          "#c7dad1",
+          "#e9f0ed"
+        ]
+      },
+      "accent-strong": {
+        "role": "accent-strong",
+        "displayName": "Accent strong",
+        "canonical": "#17563a",
+        "tonalRamp": [
+          "#06160e",
+          "#0c2b1d",
+          "#11402c",
+          "#17563a",
+          "#5d8975",
+          "#97b3a6",
+          "#c5d5ce",
+          "#e8eeeb"
+        ]
+      },
+      "on-accent": {
+        "role": "on-accent",
+        "displayName": "On accent",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#bfbfbf",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "danger": {
+        "role": "danger",
+        "displayName": "Danger",
+        "canonical": "#a3211a",
+        "tonalRamp": [
+          "#290806",
+          "#52100d",
+          "#7a1914",
+          "#a3211a",
+          "#bf645f",
+          "#d69b98",
+          "#e8c8c6",
+          "#f6e9e8"
+        ]
+      },
+      "dark-page": {
+        "role": "dark-page",
+        "displayName": "Dark page",
+        "canonical": "#121614",
+        "tonalRamp": [
+          "#040605",
+          "#090b0a",
+          "#0e100f",
+          "#121614",
+          "#595c5a",
+          "#949695",
+          "#c4c5c4",
+          "#e7e8e8"
+        ]
+      },
+      "dark-text": {
+        "role": "dark-text",
+        "displayName": "Dark text",
+        "canonical": "#eef2ef",
+        "tonalRamp": [
+          "#3c3c3c",
+          "#777978",
+          "#b2b6b3",
+          "#eef2ef",
+          "#f3f6f4",
+          "#f7f9f8",
+          "#fbfcfb",
+          "#fdfefd"
+        ]
+      },
+      "dark-text-muted": {
+        "role": "dark-text-muted",
+        "displayName": "Dark text muted",
+        "canonical": "#a3afa8",
+        "tonalRamp": [
+          "#292c2a",
+          "#525854",
+          "#7a837e",
+          "#a3afa8",
+          "#bfc7c2",
+          "#d6dbd8",
+          "#e8ebe9",
+          "#f6f7f6"
+        ]
+      },
+      "dark-line": {
+        "role": "dark-line",
+        "displayName": "Dark line",
+        "canonical": "#2a322d",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#151916",
+          "#202622",
+          "#2a322d",
+          "#6a706c",
+          "#9fa3a0",
+          "#caccca",
+          "#eaeaea"
+        ]
+      },
+      "dark-control-line": {
+        "role": "dark-control-line",
+        "displayName": "Dark control line",
+        "canonical": "#74827a",
+        "tonalRamp": [
+          "#1d201e",
+          "#3a413d",
+          "#57625c",
+          "#74827a",
+          "#9ea8a2",
+          "#c0c7c3",
+          "#dce0de",
+          "#f1f2f2"
+        ]
+      },
+      "dark-accent": {
+        "role": "dark-accent",
+        "displayName": "Dark accent",
+        "canonical": "#6cc598",
+        "tonalRamp": [
+          "#1b3126",
+          "#36624c",
+          "#519472",
+          "#6cc598",
+          "#98d6b7",
+          "#bde5d1",
+          "#daf0e5",
+          "#f0f9f5"
+        ]
+      },
+      "dark-accent-strong": {
+        "role": "dark-accent-strong",
+        "displayName": "Dark accent strong",
+        "canonical": "#86d3ac",
+        "tonalRamp": [
+          "#22352b",
+          "#436a56",
+          "#649e81",
+          "#86d3ac",
+          "#aae0c5",
+          "#c9ebda",
+          "#e1f4ea",
+          "#f3fbf7"
+        ]
+      },
+      "dark-on-accent": {
+        "role": "dark-on-accent",
+        "displayName": "Dark on accent",
+        "canonical": "#0c1a13",
+        "tonalRamp": [
+          "#030605",
+          "#060d0a",
+          "#09140e",
+          "#0c1a13",
+          "#555f5a",
+          "#929895",
+          "#c2c6c4",
+          "#e7e8e7"
+        ]
+      },
+      "dark-danger": {
+        "role": "dark-danger",
+        "displayName": "Dark danger",
+        "canonical": "#ff9d96",
+        "tonalRamp": [
+          "#402726",
+          "#804e4b",
+          "#bf7670",
+          "#ff9d96",
+          "#ffbab6",
+          "#ffd3d0",
+          "#ffe6e5",
+          "#fff5f4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The current weight, only there."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The calendar sentence and section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Months, history and form titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texts."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, legends and errors."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "fill",
+        "value": "0.4s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Trained days when they load; off with reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "two-columns",
+        "value": "720px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action of a form.",
+      "html": "<button class=\"ds-btn\">Guardar peso</button>",
+      "css": ".ds-btn{font:600 1rem/1.45 'Albert Sans',system-ui,sans-serif;min-height:48px;padding:8px 16px;border-radius:8px;cursor:pointer;border:1px solid transparent;color:var(--on-accent);background:var(--accent)}.ds-btn:hover,.ds-btn:active{background:var(--accent-strong)}.ds-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The alternative next to a main action.",
+      "html": "<button class=\"ds-btn2\">Elegir otro</button>",
+      "css": ".ds-btn2{font:600 1rem/1.45 'Albert Sans',system-ui,sans-serif;min-height:48px;padding:8px 16px;border-radius:8px;cursor:pointer;border:1px solid var(--control-line);color:var(--text);background:var(--page)}.ds-btn2:hover,.ds-btn2:active{background:var(--line)}.ds-btn2:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above, error below.",
+      "html": "<label class=\"ds-field\">Peso (kg)<input value=\"79,1\"></label>",
+      "css": ".ds-field{display:grid;gap:4px;font:.875rem/1.45 'Albert Sans',system-ui,sans-serif;color:var(--text-muted)}.ds-field input{font:inherit;font-size:1.0625rem;min-height:48px;padding:8px 12px;border:1px solid var(--control-line);border-radius:8px;color:var(--text);background:var(--page)}.ds-field input:hover{border-color:var(--text-muted)}.ds-field input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "description": "The three sections.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-on\" href=\"#\">Peso</a><a href=\"#\">Fotos</a><a href=\"#\">Entrenamientos</a></nav>",
+      "css": ".ds-tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);font:1rem/1.45 'Albert Sans',system-ui,sans-serif}.ds-tabs a{margin-bottom:-1px;padding:11px 0 9px;color:var(--text-muted);text-decoration:none;border-bottom:2px solid transparent}.ds-tabs a:hover,.ds-tabs .ds-on{color:var(--text)}.ds-tabs .ds-on{font-weight:700;border-color:var(--accent)}.ds-tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Training Days",
+      "kind": "custom",
+      "refersTo": "day-trained",
+      "description": "Signature: a trained day is filled, today is a ring.",
+      "html": "<div class=\"ds-days\"><span>27</span><span class=\"ds-done\">28</span><span class=\"ds-now\">29</span></div>",
+      "css": ".ds-days{display:flex;gap:16px;font:.9375rem/1 'Albert Sans',system-ui,sans-serif;color:var(--text)}.ds-days span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%}.ds-days .ds-done{font-weight:700;color:var(--on-accent);background:var(--accent)}.ds-days .ds-now{font-weight:700;outline:1.5px solid var(--text);outline-offset:-1.5px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calendar on the Wall",
+    "overview": "The app answers one question before any other: am I still training? It does so with an ordinary calendar whose trained days are filled in. Everything around it is smooth near-white paper, near-black at night, with green-tinted ink and thin rules.\n\nIt is sober because the user asked for less color and no extra drawings. It must not look like a gym app nor like a medical one, and writing something down never takes longer than before.",
+    "keyCharacteristics": [
+      "One green, used for what was done and for the action.",
+      "Thin rules separate the content; there are no cards.",
+      "One typeface at every size.",
+      "Circles belong to the days of the calendar."
+    ],
+    "rules": [
+      {
+        "name": "The One Green Rule",
+        "body": "The only accent is green. It marks a trained day, an achieved stage, the active tab, the selected option and the main button. Red appears only in errors.",
+        "section": "colors"
+      },
+      {
+        "name": "The Filled Means Done Rule",
+        "body": "A filled shape is something that happened. Never fill what is still pending: today is a ring, the stage in progress is a line in the text color.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Cards Rule",
+        "body": "Blocks are separated by a 1px rule and space, never by a box with background, border and shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the calendar above everything else on Peso.",
+      "**Do** give every color its second signal: fill, weight, line width, a check or a label.",
+      "**Do** write visible texts in Spanish with their accents, in a tone that gives perspective after a bad week.",
+      "**Do** change both values of `light-dark()` when a color changes, and measure them: 4.5:1 for text, 3:1 for control borders."
+    ],
+    "donts": [
+      "**Don't** add a second accent, illustrations, streaks, rings or motivational slogans.",
+      "**Don't** wrap content in cards or add shadows.",
+      "**Don't** show a photo before the person taps the eye.",
+      "**Don't** scold for a week without trainings nor hide the number."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "56b725e79c6308254871d1e74ae64b69239c07698c544144293ad710d0cc505b"
+  }
+}

@@ -25,7 +25,7 @@ import { weightLimits } from '../../shared/weight-rules';
   selector: 'app-goal-form',
   imports: [FieldError, FormField, FormRoot, RouterLink],
   template: `
-    <form class="card" [formRoot]="goalForm">
+    <form class="block" [formRoot]="goalForm">
       <h2 #title tabindex="-1">Peso objetivo</h2>
       @if (range(); as range) {
         <p>

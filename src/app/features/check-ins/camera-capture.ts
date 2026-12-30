@@ -79,7 +79,7 @@ const TIMER_SECONDS = [0, 5, 10];
     .stage {
       position: relative;
       background: #000;
-      border-radius: 12px;
+      border-radius: 8px;
       overflow: hidden;
     }
     .countdown {

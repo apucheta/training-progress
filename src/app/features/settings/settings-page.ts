@@ -25,7 +25,7 @@ import { ProfileForm } from './profile-form';
       <p class="muted">Cargando…</p>
     }
 
-    <h2 id="icon-title">Icono de la app</h2>
+    <h2 id="icon-title">Ícono de la app</h2>
     <div class="icons" role="radiogroup" aria-labelledby="icon-title">
       @for (icon of icons; track icon.id) {
         <label>
@@ -44,7 +44,7 @@ import { ProfileForm } from './profile-form';
     <div role="status">
       @if (hasChangedIcon()) {
         <p>
-          El icono ya cambia dentro de la app. Para verlo en la pantalla de inicio hay que
+          El ícono ya cambia dentro de la app. Para verlo en la pantalla de inicio hay que
           desinstalar la app y volver a instalarla desde este mismo navegador. Los datos no se
           pierden.
         </p>
@@ -52,7 +52,7 @@ import { ProfileForm } from './profile-form';
     </div>
 
     <h2>Cuenta</h2>
-    <section class="card account">
+    <section class="block account">
       <span>{{ user()?.email }}</span>
       <button type="button" class="secondary" [disabled]="isSigningOut()" (click)="signOut()">
         Salir
@@ -82,9 +82,8 @@ import { ProfileForm } from './profile-form';
       position: relative;
       justify-items: center;
       padding: 12px 4px;
-      background: var(--surface);
       border: 2px solid var(--line);
-      border-radius: 14px;
+      border-radius: 8px;
       cursor: pointer;
     }
     label:has(:checked) {
@@ -103,7 +102,7 @@ import { ProfileForm } from './profile-form';
       cursor: pointer;
     }
     img {
-      border-radius: 16px;
+      border-radius: 14px;
     }
   `,
 })

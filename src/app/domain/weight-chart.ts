@@ -26,7 +26,7 @@ export interface WeightChart {
   yTicks: { y: number; label: string }[];
 }
 
-const MARGIN = { left: 44, right: 52, top: 16, bottom: 28 };
+const MARGIN = { left: 32, right: 52, top: 16, bottom: 28 };
 const TICK_STEPS = [0.5, 1, 2, 5, 10, 20, 50, 100];
 const MAX_Y_INTERVALS = 5;
 const MIN_X_TICK_SPACING = 80;

@@ -26,7 +26,7 @@ export class GoalMessage {
   protected readonly headline = computed(() => {
     const status = this.status();
     return status.kind === 'active'
-      ? `Estas a ${formatWeightDistance(status.remainingKg)} kg de tu peso objetivo (${formatWeight(status.targetKg)} kg)`
+      ? `Estás a ${formatWeightDistance(status.remainingKg)} kg de tu peso objetivo (${formatWeight(status.targetKg)} kg)`
       : `Llegaste a tu peso objetivo de ${formatWeight(status.targetKg)} kg`;
   });
 
@@ -37,7 +37,7 @@ export class GoalMessage {
         return `Siguiente objetivo sugerido: ${formatWeight(status.nextTargetKg)} kg, rumbo a tu rango saludable.`;
       }
       return status.isInRange
-        ? 'Estas en tu rango saludable. Ahora toca mantenerlo.'
+        ? 'Estás en tu rango saludable. Ahora toca mantenerlo.'
         : 'Gran trabajo.';
     }
     if (status.closerByKg === null) return 'Cada registro cuenta.';

@@ -11,7 +11,7 @@ import { focusFirstError } from '../../shared/focus';
   imports: [FieldError, FormField, FormRoot],
   template: `
     <h1>Mi progreso</h1>
-    <form class="card" [formRoot]="credentials">
+    <form class="block" [formRoot]="credentials">
       <label
         >Email <input type="email" autocomplete="username" [formField]="credentials.email"
       /></label>
@@ -28,6 +28,11 @@ import { focusFirstError } from '../../shared/focus';
         {{ credentials().submitting() ? 'Ingresando…' : 'Ingresar' }}
       </button>
     </form>
+  `,
+  styles: `
+    form {
+      max-width: 26rem;
+    }
   `,
 })
 export class LoginPage {

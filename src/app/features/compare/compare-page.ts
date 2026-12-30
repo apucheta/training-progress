@@ -28,7 +28,7 @@ const LABEL_MARGIN = 20;
     } @else if (checkIns().length < 2) {
       <p class="muted">Para comparar hacen falta al menos dos fotos.</p>
     } @else {
-      <section class="card">
+      <section class="block">
         <div class="dates">
           <label
             >Antes
@@ -107,16 +107,6 @@ const LABEL_MARGIN = 20;
     }
   `,
   styles: `
-    .title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-    h1 {
-      margin: 0;
-    }
     .dates {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -129,7 +119,7 @@ const LABEL_MARGIN = 20;
       aspect-ratio: 3 / 4;
       margin-inline: auto;
       overflow: hidden;
-      border-radius: 12px;
+      border-radius: 8px;
       background: #000;
     }
     img {
@@ -148,7 +138,7 @@ const LABEL_MARGIN = 20;
       padding: 4px 10px;
       color: #fff;
       background: rgb(0 0 0 / 0.55);
-      border-radius: 8px;
+      border-radius: 6px;
       font-size: 0.875rem;
       pointer-events: none;
     }

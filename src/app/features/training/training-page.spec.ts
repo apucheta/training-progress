@@ -67,7 +67,7 @@ describe('TrainingPage', () => {
     expect(element().querySelector('fieldset input:checked')).toBeNull();
     await submitForm(fixture);
     expect(repository.add).not.toHaveBeenCalled();
-    expect(element().textContent).toContain('Falta elegir como fue');
+    expect(element().textContent).toContain('Falta elegir cómo fue');
   });
 
   it('confirms the saved session', async () => {
@@ -144,7 +144,7 @@ describe('TrainingPage', () => {
     repository.list.mockResolvedValue([]);
     fixture = TestBed.createComponent(TrainingPage);
     await fixture.whenStable();
-    expect(element().textContent).toContain('Todavia no hay entrenamientos');
+    expect(element().textContent).toContain('Todavía no hay entrenamientos');
   });
 
   it('saves date, duration and how it felt', async () => {
